@@ -1,6 +1,21 @@
 --- original/net/minecraft/world/chunk/Chunk.java
 +++ modified/net/minecraft/world/chunk/Chunk.java
-@@ -41,7 +41,7 @@
+@@ -1,5 +1,6 @@
+ package net.minecraft.world.chunk;
+ 
++import com.cleanroommc.generator_accelerator.TracyServerMarkers;
+ import com.google.common.base.Predicate;
+ import com.google.common.collect.Maps;
+ import com.google.common.collect.Queues;
+@@ -9,6 +10,7 @@
+ import java.util.Random;
+ import java.util.concurrent.ConcurrentLinkedQueue;
+ import javax.annotation.Nullable;
++import dev.sixik.tracy.Tracy;
+ import net.minecraft.block.Block;
+ import net.minecraft.block.ITileEntityProvider;
+ import net.minecraft.block.material.Material;
+@@ -41,17 +43,17 @@
  import org.apache.logging.log4j.LogManager;
  import org.apache.logging.log4j.Logger;
  
@@ -9,7 +24,40 @@
      private static final Logger LOGGER = LogManager.getLogger();
      public static final ExtendedBlockStorage NULL_BLOCK_STORAGE = null;
      /** Used to store block IDs, block MSBs, Sky-light maps, Block-light maps, and metadata. Each entry corresponds to a logical segment of 16x16x16 blocks, stacked vertically. */
-@@ -99,6 +99,7 @@
+-    private final ExtendedBlockStorage[] storageArrays = new ExtendedBlockStorage[16];
++    private final ExtendedBlockStorage[] storageArrays;
+     /** Contains a 16x16 mapping on the X/Z plane of the biome ID to which each colum belongs. */
+-    private final byte[] blockBiomeArray = new byte[256];
++    private final byte[] blockBiomeArray;
+     /** A map, similar to heightMap, that tracks how far down precipitation can fall. */
+-    private final int[] precipitationHeightMap = new int[256];
++    private final int[] precipitationHeightMap;
+     /** Which columns need their skylightMaps updated. */
+-    private final boolean[] updateSkylightColumns = new boolean[256];
++    private final boolean[] updateSkylightColumns;
+     /** Whether or not this Chunk is currently loaded into the World */
+     private boolean loaded;
+     /** Reference to the World object. */
+@@ -91,24 +93,35 @@
+         this.world = worldIn;
+         this.x = x;
+         this.z = z;
+-        this.heightMap = new int[256];
+ 
++        // GA START
++        int height = worldIn.ga$getHeight();
++        int sectionCounts = worldIn.ga$getSectionsCount();
++        this.storageArrays = new ExtendedBlockStorage[sectionCounts];
++        this.heightMap = new int[height];
++        this.blockBiomeArray = new byte[256];
++        this.precipitationHeightMap = new int[height];
++        this.updateSkylightColumns = new boolean[height];
++        // GA END
++
++
+         for (int i = 0; i < this.entityLists.length; i++) {
+             this.entityLists[i] = new ClassInheritanceMultiMap<>(Entity.class);
+         }
  
          Arrays.fill(this.precipitationHeightMap, -999);
          Arrays.fill(this.blockBiomeArray, (byte)-1);
@@ -17,7 +65,19 @@
      }
  
      public Chunk(World worldIn, ChunkPrimer primer, int x, int z) {
-@@ -171,7 +172,8 @@
+         this(worldIn, x, z);
+-        int i = 256;
++        int height = worldIn.ga$getHeight();
+         boolean flag = worldIn.provider.hasSkyLight();
+ 
+         for (int j = 0; j < 16; j++) {
+             for (int k = 0; k < 16; k++) {
+-                for (int l = 0; l < 256; l++) {
++                for (int l = 0; l < height; l++) {
+                     IBlockState iblockstate = primer.getBlockState(j, l, k);
+                     if (iblockstate.getMaterial() != Material.AIR) {
+                         int i1 = l >> 4;
+@@ -171,7 +184,8 @@
  
                  for (int l = i + 16; l > 0; l--) {
                      IBlockState iblockstate = this.getBlockState(j, l - 1, k);
@@ -27,7 +87,7 @@
                          this.heightMap[k << 4 | j] = l;
                          if (l < this.heightMapMinimum) {
                              this.heightMapMinimum = l;
-@@ -378,11 +380,12 @@
+@@ -378,11 +392,12 @@
      }
  
      public int getBlockLightOpacity(BlockPos pos) {
@@ -42,7 +102,7 @@
      }
  
      public IBlockState getBlockState(BlockPos pos) {
-@@ -430,86 +433,91 @@
+@@ -430,86 +445,91 @@
          int j = pos.getY();
          int k = pos.getZ() & 15;
          int l = k << 4 | i;
@@ -191,7 +251,7 @@
      }
  
      public int getLightFor(EnumSkyBlock type, BlockPos pos) {
-@@ -587,11 +595,13 @@
+@@ -587,11 +607,13 @@
              k = this.entityLists.length - 1;
          }
  
@@ -205,7 +265,7 @@
      }
  
      /** removes entity using its y chunk coordinate as its index */
-@@ -610,6 +620,7 @@
+@@ -610,6 +632,7 @@
          }
  
          this.entityLists[index].remove(entityIn);
@@ -213,7 +273,7 @@
      }
  
      public boolean canSeeSky(BlockPos pos) {
-@@ -623,24 +634,27 @@
+@@ -623,24 +646,27 @@
      private TileEntity createNewTileEntity(BlockPos pos) {
          IBlockState iblockstate = this.getBlockState(pos);
          Block block = iblockstate.getBlock();
@@ -248,7 +308,7 @@
          }
  
          return tileentity;
-@@ -654,9 +668,11 @@
+@@ -654,9 +680,11 @@
      }
  
      public void addTileEntity(BlockPos pos, TileEntity tileEntityIn) {
@@ -261,7 +321,7 @@
              if (this.tileEntities.containsKey(pos)) {
                  this.tileEntities.get(pos).invalidate();
              }
-@@ -681,12 +697,14 @@
+@@ -681,12 +709,14 @@
          this.world.addTileEntities(this.tileEntities.values());
  
          for (ClassInheritanceMultiMap<Entity> classinheritancemultimap : this.entityLists) {
@@ -277,7 +337,7 @@
          this.loaded = false;
  
          for (TileEntity tileentity : this.tileEntities.values()) {
-@@ -696,6 +714,7 @@
+@@ -696,6 +726,7 @@
          for (ClassInheritanceMultiMap<Entity> classinheritancemultimap : this.entityLists) {
              this.world.unloadEntities(classinheritancemultimap);
          }
@@ -285,7 +345,7 @@
      }
  
      /** Sets the isModified flag for this Chunk */
-@@ -705,8 +724,8 @@
+@@ -705,8 +736,8 @@
  
      /** Fills the given list of all entities that intersect within the given bounding box that aren't the passed entity. */
      public void getEntitiesWithinAABBForEntity(@Nullable Entity entityIn, AxisAlignedBB aabb, List<Entity> listToFill, Predicate<? super Entity> filter) {
@@ -296,7 +356,7 @@
          i = MathHelper.clamp(i, 0, this.entityLists.length - 1);
          j = MathHelper.clamp(j, 0, this.entityLists.length - 1);
  
-@@ -739,8 +758,8 @@
+@@ -739,8 +770,8 @@
      public <T extends Entity> void getEntitiesOfTypeWithinAABB(
          Class<? extends T> entityClass, AxisAlignedBB aabb, List<T> listToFill, Predicate<? super T> filter
      ) {
@@ -307,7 +367,23 @@
          i = MathHelper.clamp(i, 0, this.entityLists.length - 1);
          j = MathHelper.clamp(j, 0, this.entityLists.length - 1);
  
-@@ -807,6 +826,9 @@
+@@ -782,6 +813,15 @@
+     }
+ 
+     public void populate(IChunkProvider chunkProvider, IChunkGenerator chunkGenrator) {
++        Tracy.zoneBegin(TracyServerMarkers.CHUNK_POPULATE);
++        try {
++            this.populateInternal(chunkProvider, chunkGenrator);
++        } finally {
++            Tracy.zoneEnd();
++        }
++    }
++
++    private void populateInternal(IChunkProvider chunkProvider, IChunkGenerator chunkGenrator) {
+         Chunk chunk = chunkProvider.getLoadedChunk(this.x, this.z - 1);
+         Chunk chunk1 = chunkProvider.getLoadedChunk(this.x + 1, this.z);
+         Chunk chunk2 = chunkProvider.getLoadedChunk(this.x, this.z + 1);
+@@ -807,6 +847,9 @@
      }
  
      protected void populate(IChunkGenerator generator) {
@@ -317,7 +393,7 @@
          if (this.isTerrainPopulated()) {
              if (generator.generateStructures(this, this.x, this.z)) {
                  this.markDirty();
-@@ -814,8 +836,10 @@
+@@ -814,8 +857,10 @@
          } else {
              this.checkLight();
              generator.populate(this.x, this.z);
@@ -328,7 +404,7 @@
      }
  
      public BlockPos getPrecipitationHeight(BlockPos pos) {
-@@ -856,7 +880,8 @@
+@@ -856,7 +901,8 @@
  
          while (!this.tileEntityPosQueue.isEmpty()) {
              BlockPos blockpos = this.tileEntityPosQueue.poll();
@@ -338,7 +414,19 @@
                  TileEntity tileentity = this.createNewTileEntity(blockpos);
                  this.world.setTileEntity(blockpos, tileentity);
                  this.world.markBlockRangeForRenderUpdate(blockpos, blockpos);
-@@ -912,6 +937,12 @@
+@@ -883,8 +929,9 @@
+             startY = 0;
+         }
+ 
+-        if (endY >= 256) {
+-            endY = 255;
++        int height = world.ga$getHeight();
++        if (endY >= height) {
++            endY = height - 1;
+         }
+ 
+         for (int i = startY; i <= endY; i += 16) {
+@@ -912,6 +959,12 @@
       */
      @SideOnly(Side.CLIENT)
      public void read(PacketBuffer buf, int availableSections, boolean groundUpContinuous) {
@@ -351,7 +439,7 @@
          boolean flag = this.world.provider.hasSkyLight();
  
          for (int i = 0; i < this.storageArrays.length; i++) {
-@@ -948,9 +979,15 @@
+@@ -948,9 +1001,15 @@
          this.isTerrainPopulated = true;
          this.generateHeightMap();
  
@@ -367,7 +455,7 @@
      }
  
      public Biome getBiome(BlockPos pos, BiomeProvider provider) {
-@@ -958,7 +995,12 @@
+@@ -958,7 +1017,12 @@
          int j = pos.getZ() & 15;
          int k = this.blockBiomeArray[j << 4 | i] & 255;
          if (k == 255) {
@@ -381,7 +469,24 @@
              k = Biome.getIdForBiome(biome);
              this.blockBiomeArray[j << 4 | i] = (byte)(k & 0xFF);
          }
-@@ -1005,10 +1047,11 @@
+@@ -991,6 +1055,8 @@
+         if (this.queuedLightChecks < 4096) {
+             BlockPos blockpos = new BlockPos(this.x << 4, 0, this.z << 4);
+ 
++            int height = world.ga$getHeight();
++
+             for (int i = 0; i < 8; i++) {
+                 if (this.queuedLightChecks >= 4096) {
+                     return;
+@@ -998,17 +1064,18 @@
+ 
+                 int j = this.queuedLightChecks % 16;
+                 int k = this.queuedLightChecks / 16 % 16;
+-                int l = this.queuedLightChecks / 256;
++                int l = this.queuedLightChecks / height;
+                 this.queuedLightChecks++;
+ 
+                 for (int i1 = 0; i1 < 16; i1++) {
                      BlockPos blockpos1 = blockpos.add(k, (j << 4) + i1, l);
                      boolean flag = i1 == 0 || i1 == 15 || k == 0 || k == 15 || l == 0 || l == 15;
                      if (this.storageArrays[j] == NULL_BLOCK_STORAGE && flag
@@ -395,7 +500,7 @@
                                  this.world.checkLight(blockpos2);
                              }
                          }
-@@ -1104,7 +1147,8 @@
+@@ -1104,7 +1171,8 @@
  
          for (int l = blockpos$mutableblockpos.getY(); l > 0; l--) {
              blockpos$mutableblockpos.setPos(blockpos$mutableblockpos.getX(), l, blockpos$mutableblockpos.getZ());
@@ -405,7 +510,7 @@
                  this.world.checkLight(blockpos$mutableblockpos);
              }
          }
-@@ -1134,6 +1178,7 @@
+@@ -1134,6 +1202,7 @@
              LOGGER.warn("Could not set level chunk heightmap, array length is {} instead of {}", newHeightMap.length, this.heightMap.length);
          } else {
              System.arraycopy(newHeightMap, 0, this.heightMap, 0, this.heightMap.length);
@@ -413,7 +518,7 @@
          }
      }
  
-@@ -1190,4 +1235,48 @@
+@@ -1190,4 +1259,48 @@
          QUEUED,
          CHECK;
      }

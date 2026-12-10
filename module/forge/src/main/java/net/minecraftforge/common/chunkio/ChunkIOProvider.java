@@ -19,6 +19,8 @@
 
 package net.minecraftforge.common.chunkio;
 
+import com.cleanroommc.generator_accelerator.TracyServerMarkers;
+import dev.sixik.tracy.Tracy;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.AnvilChunkLoader;
 import net.minecraft.world.gen.ChunkProviderServer;
@@ -60,31 +62,39 @@ class ChunkIOProvider implements Runnable
     @Override
     public void run() // async stuff
     {
-        synchronized(this)
+        Tracy.zoneBegin(TracyServerMarkers.CHUNK_LOAD);
+        try
         {
-            try
+            synchronized(this)
             {
-                Object[] data = null;
                 try
                 {
-                    data = this.loader.loadChunk__Async(chunkInfo.world, chunkInfo.x, chunkInfo.z);
+                    Object[] data = null;
+                    try
+                    {
+                        data = this.loader.loadChunk__Async(chunkInfo.world, chunkInfo.x, chunkInfo.z);
+                    }
+                    catch (IOException e)
+                    {
+                        throw new RuntimeException(e); // Allow exception to bubble up to afterExecute
+                    }
+
+                    if (data != null)
+                    {
+                        this.nbt   = (NBTTagCompound)data[1];
+                        this.chunk = (Chunk)data[0];
+                    }
                 }
-                catch (IOException e)
+                finally
                 {
-                    throw new RuntimeException(e); // Allow exception to bubble up to afterExecute
-                }
-    
-                if (data != null)
-                {
-                    this.nbt   = (NBTTagCompound)data[1];
-                    this.chunk = (Chunk)data[0];
+                    this.ran = true;
+                    this.notifyAll();
                 }
             }
-            finally 
-            {
-                this.ran = true;
-                this.notifyAll();
-            }
+        }
+        finally
+        {
+            Tracy.zoneEnd();
         }
     }
 

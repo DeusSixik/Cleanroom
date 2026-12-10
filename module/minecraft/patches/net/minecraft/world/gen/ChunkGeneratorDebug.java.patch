@@ -1,0 +1,10 @@
+--- original/net/minecraft/world/gen/ChunkGeneratorDebug.java
++++ modified/net/minecraft/world/gen/ChunkGeneratorDebug.java
+@@ -31,6 +31,7 @@
+     @Override
+     public Chunk generateChunk(int x, int z) {
+         ChunkPrimer chunkprimer = new ChunkPrimer();
++        chunkprimer.ga$setHeight(world.ga$getHeight());
+ 
+         for (int i = 0; i < 16; i++) {
+             for (int j = 0; j < 16; j++) {

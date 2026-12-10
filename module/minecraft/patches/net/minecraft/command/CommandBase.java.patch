@@ -1,5 +1,14 @@
 --- original/net/minecraft/command/CommandBase.java
 +++ modified/net/minecraft/command/CommandBase.java
+@@ -135,7 +135,7 @@
+         BlockPos blockpos = sender.getPosition();
+         return new BlockPos(
+             parseDouble(blockpos.getX(), args[startIndex], -30000000, 30000000, centerBlock),
+-            parseDouble(blockpos.getY(), args[startIndex + 1], 0, 256, false),
++            parseDouble(blockpos.getY(), args[startIndex + 1], 0, sender.getEntityWorld().ga$getHeight(), false),
+             parseDouble(blockpos.getZ(), args[startIndex + 2], -30000000, 30000000, centerBlock)
+         );
+     }
 @@ -294,7 +294,8 @@
                  itextcomponent.appendText(" ");
              }

@@ -13,6 +13,11 @@ cleanroom {
         sideAnnotationStrippers.from file('module/cleanroom/minecraft.sas')
     }
     runs {
+        cleanroomClient {
+            configure {
+                jvmArgs '-Xms4G', '-Xmx4G'
+            }
+        }
         kirinoClient {
             inherit = 'cleanroomClient'
             configure {
@@ -37,6 +42,8 @@ def modules = [
         'forge',
         'cleanroom',
         'kirino',
+        'ga',
+        'tracy-java',
         'builtin/mixinbooter',
         'builtin/configanytime',
         'builtin/mica'
@@ -47,6 +54,7 @@ sourceSets {
         java.srcDirs modules.findAll { it != 'minecraft' }.collect { "module/${it}/src/main/java" }
         // Fixme: Temp
         java.exclude 'com/cleanroommc/kirino/utils/KsmlcUtils.java'
+        java.exclude 'dev/sixik/tracy/Main.*', 'dev/sixik/tracy/demo/**'
         resources.srcDirs = modules.collect { "module/${it}/src/main/resources" }
     }
     test {
@@ -60,14 +68,15 @@ sourceSets {
     }
 }
 
-// Only the builtin and cleanroom modules are formatted for now, patterns are relative to the source directories
+// Exclusion patterns are relative to the source directories.
 def unformatted = [
         'net/minecraft/**',
         'net/minecraftforge/**',
         'ibxm/**',
         'paulscode/**',
         'com/cleanroommc/kirino/**',
-        'com/cleanroommc/test/kirino/**'
+        'com/cleanroommc/test/kirino/**',
+        'dev/sixik/tracy/**'
 ]
 
 // The builtin modules keep their own licensing and public API

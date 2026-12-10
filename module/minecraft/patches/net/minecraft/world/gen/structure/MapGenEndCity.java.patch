@@ -1,0 +1,10 @@
+--- original/net/minecraft/world/gen/structure/MapGenEndCity.java
++++ modified/net/minecraft/world/gen/structure/MapGenEndCity.java
+@@ -65,6 +65,7 @@
+         Random random = new Random(chunkX + chunkY * 10387313);
+         Rotation rotation = Rotation.values()[random.nextInt(Rotation.values().length)];
+         ChunkPrimer chunkprimer = new ChunkPrimer();
++        chunkprimer.ga$setHeight(256);
+         generatorIn.setBlocksInChunk(chunkX, chunkY, chunkprimer);
+         int i = 5;
+         int j = 5;

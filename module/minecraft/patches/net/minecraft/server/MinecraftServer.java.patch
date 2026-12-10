@@ -1,6 +1,22 @@
 --- original/net/minecraft/server/MinecraftServer.java
 +++ modified/net/minecraft/server/MinecraftServer.java
-@@ -106,9 +106,7 @@
+@@ -5,6 +5,7 @@
+ import com.google.common.util.concurrent.Futures;
+ import com.google.common.util.concurrent.ListenableFuture;
+ import com.google.common.util.concurrent.ListenableFutureTask;
++import com.cleanroommc.generator_accelerator.TracyServerMarkers;
+ import com.mojang.authlib.GameProfile;
+ import com.mojang.authlib.GameProfileRepository;
+ import com.mojang.authlib.minecraft.MinecraftSessionService;
+@@ -35,6 +36,7 @@
+ import java.util.concurrent.FutureTask;
+ import javax.annotation.Nullable;
+ import javax.imageio.ImageIO;
++import dev.sixik.tracy.Tracy;
+ import net.minecraft.advancements.AdvancementManager;
+ import net.minecraft.advancements.FunctionManager;
+ import net.minecraft.command.CommandBase;
+@@ -106,9 +108,7 @@
      private String hostname;
      /** The server's port. */
      private int serverPort = -1;
@@ -11,7 +27,7 @@
      private PlayerList playerList;
      /** Indicates whether the server is running or not. Set to false to initiate a shutdown. */
      private boolean serverRunning = true;
-@@ -137,8 +135,8 @@
+@@ -137,8 +137,8 @@
      private int buildLimit;
      private int maxPlayerIdleMinutes;
      public final long[] tickTimeArray = new long[100];
@@ -22,7 +38,7 @@
      private KeyPair serverKeyPair;
      /** Username of the server owner (for integrated servers) */
      private String serverOwner;
-@@ -200,9 +198,7 @@
+@@ -200,9 +200,7 @@
              LOGGER.info("Converting map!");
              this.setUserMessage("menu.convertingLevel");
              this.getActiveAnvilConverter().convertMapFormat(worldNameIn, new IProgressUpdate() {
@@ -33,7 +49,7 @@
                  @Override
                  public void displaySavingString(String message) {
                  }
-@@ -216,8 +212,8 @@
+@@ -216,8 +214,8 @@
                  /** Updates the progress bar on the loading screen to the specified amount. */
                  @Override
                  public void setLoadingProgress(int progress) {
@@ -44,7 +60,7 @@
                          MinecraftServer.LOGGER.info("Converting... {}%", progress);
                      }
                  }
-@@ -249,8 +245,6 @@
+@@ -249,8 +247,6 @@
      public void loadAllWorlds(String saveName, String worldNameIn, long seed, WorldType type, String generatorOptions) {
          this.convertMapIfNeeded(saveName);
          this.setUserMessage("menu.loadingLevel");
@@ -53,7 +69,7 @@
          ISaveHandler isavehandler = this.anvilConverterForAnvilFile.getSaveLoader(saveName, true);
          this.setResourcePackFromWorld(this.getFolderName(), isavehandler);
          WorldInfo worldinfo = isavehandler.loadWorldInfo();
-@@ -272,6 +266,7 @@
+@@ -272,6 +268,7 @@
              worldsettings = new WorldSettings(worldinfo);
          }
  
@@ -61,7 +77,7 @@
          for (int i = 0; i < this.worlds.length; i++) {
              int j = 0;
              if (i == 1) {
-@@ -299,8 +294,21 @@
+@@ -299,8 +296,21 @@
                  this.worlds[i].getWorldInfo().setGameType(this.getGameType());
              }
          }
@@ -84,7 +100,7 @@
          this.setDifficultyForAllWorlds(this.getDifficulty());
          this.initialWorldChunkLoad();
      }
-@@ -314,7 +322,7 @@
+@@ -314,7 +324,7 @@
          this.setUserMessage("menu.generatingTerrain");
          int j1 = 0;
          LOGGER.info("Preparing start region for level 0");
@@ -93,7 +109,7 @@
          BlockPos blockpos = worldserver.getSpawnPoint();
          long k1 = getCurrentTimeMillis();
  
-@@ -421,14 +429,22 @@
+@@ -421,14 +431,22 @@
  
              for (WorldServer worldserver1 : this.worlds) {
                  if (worldserver1 != null) {
@@ -116,15 +132,23 @@
      }
  
      /** "getHostname" is already taken, but both return the hostname. */
-@@ -455,6 +471,7 @@
+@@ -454,7 +472,15 @@
+     @Override
      public void run() {
          try {
++            try {
++                Tracy.startLocal(8086);
++                LOGGER.info("Tracy profiler listening on localhost:8086");
++            } catch (java.io.UncheckedIOException exception) {
++                LOGGER.warn("Could not start Tracy profiler on localhost:8086", exception);
++            }
++
              if (this.init()) {
 +                net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerStarted();
                  this.currentTime = getCurrentTimeMillis();
                  long i = 0L;
                  this.statusResponse.setServerDescription(new TextComponentString(this.motd));
-@@ -492,9 +509,15 @@
+@@ -492,9 +518,15 @@
                      Thread.sleep(Math.max(1L, 50L - i));
                      this.serverIsRunning = true;
                  }
@@ -140,7 +164,7 @@
          } catch (Throwable throwable1) {
              LOGGER.error("Encountered an unexpected exception", throwable1);
              CrashReport crashreport = null;
-@@ -513,14 +536,16 @@
+@@ -513,14 +545,17 @@
                  LOGGER.error("We were unable to save this crash report to disk.");
              }
  
@@ -155,10 +179,11 @@
              } finally {
 +                net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerStopped();
 +                this.serverStopped = true;
++                Tracy.shutdown();
                  this.systemExitNow();
              }
          }
-@@ -542,6 +567,7 @@
+@@ -542,6 +577,7 @@
                  ImageIO.write(bufferedimage, "PNG", new ByteBufOutputStream(bytebuf));
                  ByteBuf bytebuf1 = Base64.encode(bytebuf);
                  response.setFavicon("data:image/png;base64," + bytebuf1.toString(StandardCharsets.UTF_8));
@@ -166,15 +191,26 @@
              } catch (Exception exception) {
                  LOGGER.error("Couldn't load server icon", exception);
              } finally {
-@@ -576,6 +602,7 @@
+@@ -575,7 +611,18 @@
+ 
      /** Main function called by run() every loop. */
      public void tick() {
++        Tracy.zoneBegin(TracyServerMarkers.SERVER_TICK);
++        try {
++            this.tickServerInternal();
++        } finally {
++            Tracy.frameMark();
++            Tracy.zoneEnd();
++        }
++    }
++
++    private void tickServerInternal() {
          long i = System.nanoTime();
 +        net.minecraftforge.fml.common.FMLCommonHandler.instance().onPreServerTick();
          this.tickCounter++;
          if (this.startProfiling) {
              this.startProfiling = false;
-@@ -597,6 +624,7 @@
+@@ -597,13 +644,19 @@
  
              Collections.shuffle(Arrays.asList(agameprofile));
              this.statusResponse.getPlayers().setPlayers(agameprofile);
@@ -182,7 +218,22 @@
          }
  
          if (this.tickCounter % 900 == 0) {
-@@ -620,6 +648,7 @@
+             this.profiler.startSection("save");
+-            this.playerList.saveAllPlayerData();
+-            this.saveAllWorlds(true);
+-            this.profiler.endSection();
++            Tracy.zoneBegin(TracyServerMarkers.SERVER_SAVE);
++            try {
++                this.playerList.saveAllPlayerData();
++                this.saveAllWorlds(true);
++            } finally {
++                Tracy.zoneEnd();
++                this.profiler.endSection();
++            }
+         }
+ 
+         this.profiler.startSection("tallying");
+@@ -620,22 +673,41 @@
  
          this.profiler.endSection();
          this.profiler.endSection();
@@ -190,7 +241,28 @@
      }
  
      public void updateTimeLightAndEntities() {
-@@ -631,11 +660,15 @@
++        Tracy.zoneBegin(TracyServerMarkers.SERVER_UPDATE);
++        try {
++            this.updateTimeLightAndEntitiesInternal();
++        } finally {
++            Tracy.zoneEnd();
++        }
++    }
++
++    private void updateTimeLightAndEntitiesInternal() {
+         this.profiler.startSection("jobs");
+-        synchronized (this.futureTaskQueue) {
+-            while (!this.futureTaskQueue.isEmpty()) {
+-                Util.runTask(this.futureTaskQueue.poll(), LOGGER);
++        Tracy.zoneBegin(TracyServerMarkers.SERVER_JOBS);
++        try {
++            synchronized (this.futureTaskQueue) {
++                while (!this.futureTaskQueue.isEmpty()) {
++                    Util.runTask(this.futureTaskQueue.poll(), LOGGER);
++                }
+             }
++        } finally {
++            Tracy.zoneEnd();
          }
  
          this.profiler.endStartSection("levels");
@@ -209,7 +281,7 @@
                  this.profiler.func_194340_a(() -> worldserver.getWorldInfo().getWorldName());
                  if (this.tickCounter % 20 == 0) {
                      this.profiler.startSection("timeSync");
-@@ -644,12 +677,13 @@
+@@ -644,29 +716,37 @@
                              new SPacketTimeUpdate(
                                  worldserver.getTotalWorldTime(), worldserver.getWorldTime(), worldserver.getGameRules().getBoolean("doDaylightCycle")
                              ),
@@ -222,17 +294,33 @@
                  this.profiler.startSection("tick");
 +                net.minecraftforge.fml.common.FMLCommonHandler.instance().onPreWorldTick(worldserver);
  
++                Tracy.zoneBegin(TracyServerMarkers.WORLD_TICK);
                  try {
                      worldserver.tick();
-@@ -667,6 +701,7 @@
+                 } catch (Throwable throwable1) {
+                     CrashReport crashreport = CrashReport.makeCrashReport(throwable1, "Exception ticking world");
+                     worldserver.addWorldInfoToCrashReport(crashreport);
+                     throw new ReportedException(crashreport);
++                } finally {
++                    Tracy.zoneEnd();
+                 }
+ 
++                Tracy.zoneBegin(TracyServerMarkers.ENTITY_TICK);
+                 try {
+                     worldserver.updateEntities();
+                 } catch (Throwable throwable) {
+                     CrashReport crashreport1 = CrashReport.makeCrashReport(throwable, "Exception ticking world entities");
+                     worldserver.addWorldInfoToCrashReport(crashreport1);
                      throw new ReportedException(crashreport1);
++                } finally {
++                    Tracy.zoneEnd();
                  }
  
 +                net.minecraftforge.fml.common.FMLCommonHandler.instance().onPostWorldTick(worldserver);
                  this.profiler.endSection();
                  this.profiler.startSection("tracker");
                  worldserver.getEntityTracker().tick();
-@@ -674,9 +709,11 @@
+@@ -674,13 +754,25 @@
                  this.profiler.endSection();
              }
  
@@ -243,9 +331,25 @@
 +        this.profiler.endStartSection("dim_unloading");
 +        net.minecraftforge.common.DimensionManager.unloadWorlds(worldTickTimes);
          this.profiler.endStartSection("connection");
-         this.getNetworkSystem().networkTick();
+-        this.getNetworkSystem().networkTick();
++        Tracy.zoneBegin(TracyServerMarkers.NETWORK_TICK);
++        try {
++            this.getNetworkSystem().networkTick();
++        } finally {
++            Tracy.zoneEnd();
++        }
          this.profiler.endStartSection("players");
-@@ -703,6 +740,15 @@
+-        this.playerList.onTick();
++        Tracy.zoneBegin(TracyServerMarkers.PLAYER_TICK);
++        try {
++            this.playerList.onTick();
++        } finally {
++            Tracy.zoneEnd();
++        }
+         this.profiler.endStartSection("commandFunctions");
+         this.getFunctionManager().update();
+         this.profiler.endStartSection("tickables");
+@@ -703,6 +795,15 @@
  
      @SideOnly(Side.SERVER)
      public static void main(String[] p_main_0_) {
@@ -261,7 +365,7 @@
          Bootstrap.register();
  
          try {
-@@ -796,7 +842,8 @@
+@@ -796,7 +897,8 @@
      }
  
      public void startServerThread() {
@@ -271,7 +375,7 @@
          this.serverThread.start();
      }
  
-@@ -818,11 +865,12 @@
+@@ -818,11 +920,12 @@
  
      /** Gets the worldServer by the given dimension. */
      public WorldServer getWorld(int dimension) {
@@ -288,7 +392,7 @@
      }
  
      /** Returns the server's Minecraft version as string. */
-@@ -871,7 +919,7 @@
+@@ -871,7 +974,7 @@
      }
  
      public String getServerModName() {
@@ -297,7 +401,7 @@
      }
  
      /** Adds the server info, including from theWorldServer, to the crash report. */
-@@ -1354,7 +1402,7 @@
+@@ -1354,7 +1457,7 @@
              try {
                  return Futures.immediateFuture(callable.call());
              } catch (Exception exception) {
@@ -306,7 +410,7 @@
              }
          }
      }
-@@ -1408,4 +1456,8 @@
+@@ -1408,4 +1511,8 @@
              this.addScheduledTask(this::reload);
          }
      }

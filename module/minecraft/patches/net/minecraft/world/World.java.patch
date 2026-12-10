@@ -1,11 +1,18 @@
 --- original/net/minecraft/world/World.java
 +++ modified/net/minecraft/world/World.java
-@@ -62,7 +62,14 @@
+@@ -1,5 +1,6 @@
+ package net.minecraft.world;
+ 
++import com.cleanroommc.generator_accelerator.api.ModernWorldGenerator;
+ import com.google.common.base.Function;
+ import com.google.common.base.MoreObjects;
+ import com.google.common.base.Predicate;
+@@ -62,7 +63,14 @@
  import net.minecraftforge.fml.relauncher.Side;
  import net.minecraftforge.fml.relauncher.SideOnly;
  
 -public abstract class World implements IBlockAccess {
-+public abstract class World implements IBlockAccess, net.minecraftforge.common.capabilities.ICapabilityProvider {
++public abstract class World implements IBlockAccess, net.minecraftforge.common.capabilities.ICapabilityProvider, ModernWorldGenerator {
 +    /**
 +     * Used in the getEntitiesWithinAABB functions to expand the search area for entities.
 +     * Modders should change this variable to a higher value if it is less then the radius
@@ -16,7 +23,7 @@
      private int seaLevel = 63;
      /** boolean; if true updates scheduled by scheduleBlockUpdate happen immediately */
      protected boolean scheduledUpdatesAreImmediate;
-@@ -127,6 +134,12 @@
+@@ -127,6 +135,12 @@
      /** is a temporary list of blocks and light values used when updating light levels. Holds up to 32x32x32 blocks (the maximum influence of a light source.) Every element is a packed bit value: 0000000000LLLLzzzzzzyyyyyyxxxxxx. The 4-bit L is a light level used when darkening blocks. 6-bit numbers x, y and z represent the block's offset from the original block, plus 32 (i.e. value of 31 would mean a -1 offset */
      int[] lightUpdateBlockList = new int[32768];
  
@@ -29,7 +36,7 @@
      protected World(ISaveHandler saveHandlerIn, WorldInfo info, WorldProvider providerIn, Profiler profilerIn, boolean client) {
          this.saveHandler = saveHandlerIn;
          this.profiler = profilerIn;
-@@ -134,6 +147,7 @@
+@@ -134,6 +148,7 @@
          this.provider = providerIn;
          this.isRemote = client;
          this.worldBorder = providerIn.createWorldBorder();
@@ -37,7 +44,7 @@
      }
  
      public World init() {
-@@ -142,6 +156,10 @@
+@@ -142,6 +157,10 @@
  
      @Override
      public Biome getBiome(final BlockPos pos) {
@@ -48,7 +55,14 @@
          if (this.isBlockLoaded(pos)) {
              Chunk chunk = this.getChunk(pos);
  
-@@ -210,7 +228,7 @@
+@@ -204,13 +223,13 @@
+     }
+ 
+     public boolean isOutsideBuildHeight(BlockPos pos) {
+-        return pos.getY() < 0 || pos.getY() >= 256;
++        return pos.getY() < 0 || pos.getY() >= ga$getHeight();
+     }
+ 
      /** Checks to see if an air block exists at the provided location. Note that this only checks to see if the blocks material is set to air, meaning it is possible for non-vanilla blocks to still pass this check. */
      @Override
      public boolean isAirBlock(BlockPos pos) {
@@ -57,7 +71,16 @@
      }
  
      public boolean isBlockLoaded(BlockPos pos) {
-@@ -316,22 +334,37 @@
+@@ -270,7 +289,7 @@
+     }
+ 
+     private boolean isAreaLoaded(int xStart, int yStart, int zStart, int xEnd, int yEnd, int zEnd, boolean allowEmpty) {
+-        if (yEnd >= 0 && yStart < 256) {
++        if (yEnd >= 0 && yStart < ga$getHeight()) {
+             xStart >>= 4;
+             zStart >>= 4;
+             xEnd >>= 4;
+@@ -316,22 +335,37 @@
          }
  
          Chunk chunk = this.getChunk(pos);
@@ -100,7 +123,7 @@
          if (!this.isRemote && (flags & 1) != 0) {
              this.notifyNeighborsRespectDebug(pos, iblockstate.getBlock(), true);
              if (newState.hasComparatorInputOverride()) {
-@@ -340,8 +373,6 @@
+@@ -340,8 +374,6 @@
          } else if (!this.isRemote && (flags & 16) == 0) {
              this.updateObservingBlocksAt(pos, block);
          }
@@ -109,7 +132,7 @@
      }
  
      public boolean setBlockToAir(BlockPos pos) {
-@@ -352,7 +383,8 @@
+@@ -352,7 +384,8 @@
      public boolean destroyBlock(BlockPos pos, boolean dropBlock) {
          IBlockState iblockstate = this.getBlockState(pos);
          Block block = iblockstate.getBlock();
@@ -119,7 +142,7 @@
              return false;
          }
  
-@@ -431,6 +463,9 @@
+@@ -431,6 +464,9 @@
      }
  
      public void notifyNeighborsOfStateChange(BlockPos pos, Block blockType, boolean updateObservers) {
@@ -129,7 +152,7 @@
          this.neighborChanged(pos.west(), blockType, pos);
          this.neighborChanged(pos.east(), blockType, pos);
          this.neighborChanged(pos.down(), blockType, pos);
-@@ -443,6 +478,11 @@
+@@ -443,6 +479,11 @@
      }
  
      public void notifyNeighborsOfStateExcept(BlockPos pos, Block blockType, EnumFacing skipSide) {
@@ -141,7 +164,7 @@
          if (skipSide != EnumFacing.WEST) {
              this.neighborChanged(pos.west(), blockType, pos);
          }
-@@ -480,19 +520,16 @@
+@@ -480,19 +521,16 @@
                  crashreportcategory.addDetail(
                      "Source block type",
                      new ICrashReportDetail<String>() {
@@ -169,7 +192,7 @@
                  );
                  CrashReportCategory.addBlockInfo(crashreportcategory, pos, iblockstate);
                  throw new ReportedException(crashreport);
-@@ -503,28 +540,26 @@
+@@ -503,28 +541,26 @@
      public void observedNeighborChanged(BlockPos pos, final Block changedBlock, BlockPos changedBlockPos) {
          if (!this.isRemote) {
              IBlockState iblockstate = this.getBlockState(pos);
@@ -209,7 +232,7 @@
                      );
                      CrashReportCategory.addBlockInfo(crashreportcategory, pos, iblockstate);
                      throw new ReportedException(crashreport);
-@@ -544,21 +579,23 @@
+@@ -544,21 +580,23 @@
      public boolean canBlockSeeSky(BlockPos pos) {
          if (pos.getY() >= this.getSeaLevel()) {
              return this.canSeeSky(pos);
@@ -244,7 +267,31 @@
      }
  
      public int getLight(BlockPos pos) {
-@@ -768,7 +805,7 @@
+@@ -566,8 +604,9 @@
+             return 0;
+         }
+ 
+-        if (pos.getY() >= 256) {
+-            pos = new BlockPos(pos.getX(), 255, pos.getZ());
++        int height = ga$getHeight();
++        if (pos.getY() >= height) {
++            pos = new BlockPos(pos.getX(), height - 1, pos.getZ());
+         }
+ 
+         return this.getChunk(pos).getLightSubtracted(pos, 0);
+@@ -613,8 +652,9 @@
+                 return 0;
+             }
+ 
+-            if (pos.getY() >= 256) {
+-                pos = new BlockPos(pos.getX(), 255, pos.getZ());
++            int height = ga$getHeight();
++            if (pos.getY() >= height) {
++                pos = new BlockPos(pos.getX(), height - 1, pos.getZ());
+             }
+ 
+             Chunk chunk = this.getChunk(pos);
+@@ -768,7 +808,7 @@
  
      /** Checks whether its daytime by seeing if the light subtracted from the skylight is less than 4 */
      public boolean isDaytime() {
@@ -253,7 +300,7 @@
      }
  
      /** ray traces all blocks, including non-collideable ones */
-@@ -942,6 +979,13 @@
+@@ -942,6 +982,13 @@
          float volume,
          float pitch
      ) {
@@ -267,7 +314,7 @@
          for (int i = 0; i < this.eventListeners.size(); i++) {
              this.eventListeners.get(i).playSoundToAllNearExcept(player, soundIn, category, x, y, z, volume, pitch);
          }
-@@ -1051,12 +1095,18 @@
+@@ -1051,12 +1098,18 @@
  
      /** adds a lightning bolt to the list of lightning bolts in this world. */
      public boolean addWeatherEffect(Entity entityIn) {
@@ -286,7 +333,7 @@
          int i = MathHelper.floor(entityIn.posX / 16.0);
          int j = MathHelper.floor(entityIn.posZ / 16.0);
          boolean flag = entityIn.forceSpawn;
-@@ -1068,6 +1118,8 @@
+@@ -1068,6 +1121,8 @@
              return false;
          }
  
@@ -295,7 +342,7 @@
          if (entityIn instanceof EntityPlayer) {
              EntityPlayer entityplayer = (EntityPlayer)entityIn;
              this.playerEntities.add(entityplayer);
-@@ -1084,12 +1136,14 @@
+@@ -1084,12 +1139,14 @@
          for (int i = 0; i < this.eventListeners.size(); i++) {
              this.eventListeners.get(i).onEntityAdded(entityIn);
          }
@@ -310,7 +357,7 @@
      }
  
      /** Schedule the entity for removal during the next tick. Marks the entity dead in anticipation. */
-@@ -1134,7 +1188,6 @@
+@@ -1134,7 +1191,6 @@
          this.eventListeners.add(listener);
      }
  
@@ -318,7 +365,7 @@
      public void removeEventListener(IWorldEventListener listener) {
          this.eventListeners.remove(listener);
      }
-@@ -1161,6 +1214,7 @@
+@@ -1161,6 +1217,7 @@
          IBlockState iblockstate = Blocks.STONE.getDefaultState();
          BlockPos.PooledMutableBlockPos blockpos$pooledmutableblockpos = BlockPos.PooledMutableBlockPos.retain();
  
@@ -326,7 +373,7 @@
          try {
              for (int k1 = i; k1 < j; k1++) {
                  for (int l1 = i1; l1 < j1; l1++) {
-@@ -1186,7 +1240,8 @@
+@@ -1186,7 +1243,8 @@
                                  }
  
                                  iblockstate1.addCollisionBoxToList(this, blockpos$pooledmutableblockpos, aabb, outList, entityIn, false);
@@ -336,7 +383,7 @@
                                      return true;
                                  }
                              }
-@@ -1223,7 +1278,7 @@
+@@ -1223,7 +1281,7 @@
                  }
              }
          }
@@ -345,7 +392,7 @@
          return list;
      }
  
-@@ -1254,19 +1309,36 @@
+@@ -1254,19 +1312,36 @@
  
      /** Returns the amount of skylight subtracted for the current time */
      public int calculateSkylightSubtracted(float partialTicks) {
@@ -384,7 +431,7 @@
          float f = this.getCelestialAngle(partialTicks);
          float f1 = 1.0F - (MathHelper.cos(f * (float) (Math.PI * 2)) * 2.0F + 0.2F);
          f1 = MathHelper.clamp(f1, 0.0F, 1.0F);
-@@ -1279,6 +1351,11 @@
+@@ -1279,6 +1354,11 @@
      /** Calculates the color for the skybox */
      @SideOnly(Side.CLIENT)
      public Vec3d getSkyColor(Entity entityIn, float partialTicks) {
@@ -396,7 +443,7 @@
          float f = this.getCelestialAngle(partialTicks);
          float f1 = MathHelper.cos(f * (float) (Math.PI * 2)) * 2.0F + 0.5F;
          f1 = MathHelper.clamp(f1, 0.0F, 1.0F);
-@@ -1286,9 +1363,7 @@
+@@ -1286,9 +1366,7 @@
          int j = MathHelper.floor(entityIn.posY);
          int k = MathHelper.floor(entityIn.posZ);
          BlockPos blockpos = new BlockPos(i, j, k);
@@ -407,7 +454,7 @@
          float f3 = (l >> 16 & 0xFF) / 255.0F;
          float f4 = (l >> 8 & 0xFF) / 255.0F;
          float f5 = (l & 0xFF) / 255.0F;
-@@ -1330,19 +1405,23 @@
+@@ -1330,19 +1408,23 @@
  
      /** calls calculateCelestialAngle */
      public float getCelestialAngle(float partialTicks) {
@@ -434,7 +481,7 @@
      /** Return getCelestialAngle()*2*PI */
      public float getCelestialAngleRadians(float partialTicks) {
          float f = this.getCelestialAngle(partialTicks);
-@@ -1351,6 +1430,11 @@
+@@ -1351,6 +1433,11 @@
  
      @SideOnly(Side.CLIENT)
      public Vec3d getCloudColour(float partialTicks) {
@@ -446,7 +493,7 @@
          float f = this.getCelestialAngle(partialTicks);
          float f1 = MathHelper.cos(f * (float) (Math.PI * 2)) * 2.0F + 0.5F;
          f1 = MathHelper.clamp(f1, 0.0F, 1.0F);
-@@ -1399,8 +1483,9 @@
+@@ -1399,8 +1486,9 @@
  
          while (blockpos.getY() >= 0) {
              BlockPos blockpos1 = blockpos.down();
@@ -458,7 +505,7 @@
                  break;
              }
  
-@@ -1413,6 +1498,11 @@
+@@ -1413,6 +1501,11 @@
      /** How bright are stars in the sky */
      @SideOnly(Side.CLIENT)
      public float getStarBrightness(float partialTicks) {
@@ -470,7 +517,7 @@
          float f = this.getCelestialAngle(partialTicks);
          float f1 = 1.0F - (MathHelper.cos(f * (float) (Math.PI * 2)) * 2.0F + 0.25F);
          f1 = MathHelper.clamp(f1, 0.0F, 1.0F);
-@@ -1443,17 +1533,23 @@
+@@ -1443,17 +1536,23 @@
              Entity entity = this.weatherEffects.get(i);
  
              try {
@@ -494,7 +541,7 @@
                  throw new ReportedException(crashreport);
              }
  
-@@ -1469,6 +1565,7 @@
+@@ -1469,6 +1568,7 @@
              Entity entity1 = this.unloadedEntityList.get(k);
              int j = entity1.chunkCoordX;
              int k1 = entity1.chunkCoordZ;
@@ -502,7 +549,7 @@
              if (entity1.addedToChunk && this.isChunkLoaded(j, k1, true)) {
                  this.getChunk(j, k1).removeEntity(entity1);
              }
-@@ -1485,6 +1582,7 @@
+@@ -1485,6 +1585,7 @@
          for (int i1 = 0; i1 < this.loadedEntityList.size(); i1++) {
              Entity entity2 = this.loadedEntityList.get(i1);
              Entity entity3 = entity2.getRidingEntity();
@@ -510,7 +557,7 @@
              if (entity3 != null) {
                  if (!entity3.isDead && entity3.isPassenger(entity2)) {
                      continue;
-@@ -1494,22 +1592,31 @@
+@@ -1494,22 +1595,31 @@
              }
  
              this.profiler.startSection("tick");
@@ -542,7 +589,7 @@
                  if (entity2.addedToChunk && this.isChunkLoaded(l1, i2, true)) {
                      this.getChunk(l1, i2).removeEntity(entity2);
                  }
-@@ -1522,28 +1629,46 @@
+@@ -1522,28 +1632,46 @@
          }
  
          this.profiler.endStartSection("blockEntities");
@@ -594,7 +641,7 @@
                          throw new ReportedException(crashreport2);
                      }
                  }
-@@ -1552,17 +1677,23 @@
+@@ -1552,17 +1680,23 @@
              if (tileentity.isInvalid()) {
                  iterator.remove();
                  this.loadedTileEntityList.remove(tileentity);
@@ -619,7 +666,7 @@
                  if (!tileentity1.isInvalid()) {
                      if (!this.loadedTileEntityList.contains(tileentity1)) {
                          this.addTileEntity(tileentity1);
-@@ -1588,10 +1719,16 @@
+@@ -1588,10 +1722,16 @@
      }
  
      public boolean addTileEntity(TileEntity tile) {
@@ -636,7 +683,7 @@
  
          if (this.isRemote) {
              BlockPos blockpos = tile.getPos();
-@@ -1604,6 +1741,10 @@
+@@ -1604,6 +1744,10 @@
  
      public void addTileEntities(Collection<TileEntity> tileEntityCollection) {
          if (this.processingLoadedTiles) {
@@ -647,7 +694,7 @@
              this.addedTileEntityList.addAll(tileEntityCollection);
          } else {
              for (TileEntity tileentity : tileEntityCollection) {
-@@ -1622,8 +1763,13 @@
+@@ -1622,8 +1766,13 @@
          if (!(entityIn instanceof EntityPlayer)) {
              int i = MathHelper.floor(entityIn.posX);
              int j = MathHelper.floor(entityIn.posZ);
@@ -663,7 +710,7 @@
                  return;
              }
          }
-@@ -1638,6 +1784,7 @@
+@@ -1638,6 +1787,7 @@
              if (entityIn.isRiding()) {
                  entityIn.updateRidden();
              } else {
@@ -671,7 +718,7 @@
                  entityIn.onUpdate();
              }
          }
-@@ -1701,7 +1848,8 @@
+@@ -1701,7 +1851,8 @@
  
          for (int i = 0; i < list.size(); i++) {
              Entity entity = list.get(i);
@@ -681,7 +728,7 @@
                  return false;
              }
          }
-@@ -1749,6 +1897,13 @@
+@@ -1749,6 +1900,13 @@
              for (int l1 = k; l1 < l; l1++) {
                  for (int i2 = i1; i2 < j1; i2++) {
                      IBlockState iblockstate = this.getBlockState(blockpos$pooledmutableblockpos.setPos(k1, l1, i2));
@@ -695,7 +742,7 @@
                      if (iblockstate.getMaterial().isLiquid()) {
                          blockpos$pooledmutableblockpos.release();
                          return true;
-@@ -1778,6 +1933,9 @@
+@@ -1778,6 +1936,9 @@
                          if (block == Blocks.FIRE || block == Blocks.FLOWING_LAVA || block == Blocks.LAVA) {
                              blockpos$pooledmutableblockpos.release();
                              return true;
@@ -705,7 +752,7 @@
                          }
                      }
                  }
-@@ -1797,41 +1955,53 @@
+@@ -1797,41 +1958,53 @@
          int l = MathHelper.ceil(bb.maxY);
          int i1 = MathHelper.floor(bb.minZ);
          int j1 = MathHelper.ceil(bb.maxZ);
@@ -782,7 +829,7 @@
      }
  
      /** Returns true if the given bounding box contains the given material */
-@@ -1847,10 +2017,17 @@
+@@ -1847,10 +2020,17 @@
          for (int k1 = i; k1 < j; k1++) {
              for (int l1 = k; l1 < l; l1++) {
                  for (int i2 = i1; i2 < j1; i2++) {
@@ -801,7 +848,7 @@
                  }
              }
          }
-@@ -1869,6 +2046,7 @@
+@@ -1869,6 +2049,7 @@
          @Nullable Entity entityIn, double x, double y, double z, float strength, boolean causesFire, boolean damagesTerrain
      ) {
          Explosion explosion = new Explosion(this, entityIn, x, y, z, strength, causesFire, damagesTerrain);
@@ -809,7 +856,7 @@
          explosion.doExplosionA();
          explosion.doExplosionB(true);
          return explosion;
-@@ -1966,23 +2144,29 @@
+@@ -1966,23 +2147,29 @@
      }
  
      public void setTileEntity(BlockPos pos, @Nullable TileEntity tileEntityIn) {
@@ -841,7 +888,7 @@
                      this.addTileEntity(tileEntityIn);
                  }
              }
-@@ -1994,6 +2178,8 @@
+@@ -1994,6 +2181,8 @@
          if (tileentity != null && this.processingLoadedTiles) {
              tileentity.invalidate();
              this.addedTileEntityList.remove(tileentity);
@@ -850,7 +897,7 @@
          } else {
              if (tileentity != null) {
                  this.addedTileEntityList.remove(tileentity);
-@@ -2003,6 +2189,7 @@
+@@ -2003,6 +2192,7 @@
  
              this.getChunk(pos).removeTileEntity(pos);
          }
@@ -858,7 +905,7 @@
      }
  
      /** Adds the specified TileEntity to the pending removal list. */
-@@ -2023,7 +2210,7 @@
+@@ -2023,7 +2213,7 @@
              Chunk chunk = this.chunkProvider.getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
              if (chunk != null && !chunk.isEmpty()) {
                  IBlockState iblockstate = this.getBlockState(pos);
@@ -867,7 +914,7 @@
              } else {
                  return _default;
              }
-@@ -2042,6 +2229,7 @@
+@@ -2042,6 +2232,7 @@
      public void setAllowedSpawnTypes(boolean hostile, boolean peaceful) {
          this.spawnHostileMobs = hostile;
          this.spawnPeacefulMobs = peaceful;
@@ -875,7 +922,7 @@
      }
  
      /** Runs a single tick for the world */
-@@ -2051,6 +2239,10 @@
+@@ -2051,6 +2242,10 @@
  
      /** Called from World constructor to set rainingStrength and thunderingStrength */
      protected void calculateInitialWeather() {
@@ -886,7 +933,7 @@
          if (this.worldInfo.isRaining()) {
              this.rainingStrength = 1.0F;
              if (this.worldInfo.isThundering()) {
-@@ -2061,6 +2253,10 @@
+@@ -2061,6 +2256,10 @@
  
      /** Updates all weather states. */
      protected void updateWeather() {
@@ -897,7 +944,7 @@
          if (this.provider.hasSkyLight()) {
              if (!this.isRemote) {
                  boolean flag = this.getGameRules().getBoolean("doWeatherCycle");
-@@ -2145,6 +2341,10 @@
+@@ -2145,13 +2344,17 @@
  
      /** Checks to see if a given block is both water and cold enough to freeze. */
      public boolean canBlockFreeze(BlockPos pos, boolean noWaterAdj) {
@@ -908,7 +955,15 @@
          Biome biome = this.getBiome(pos);
          float f = biome.getTemperature(pos);
          if (f >= 0.15F) {
-@@ -2178,6 +2378,10 @@
+             return false;
+         }
+ 
+-        if (pos.getY() >= 0 && pos.getY() < 256 && this.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
++        if (pos.getY() >= 0 && pos.getY() < ga$getHeight() && this.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
+             IBlockState iblockstate = this.getBlockState(pos);
+             Block block = iblockstate.getBlock();
+             if ((block == Blocks.WATER || block == Blocks.FLOWING_WATER) && iblockstate.getValue(BlockLiquid.LEVEL) == 0) {
+@@ -2178,6 +2381,10 @@
  
      /** Checks to see if a given block can accumulate snow from it snowing */
      public boolean canSnowAt(BlockPos pos, boolean checkLight) {
@@ -919,16 +974,19 @@
          Biome biome = this.getBiome(pos);
          float f = biome.getTemperature(pos);
          if (f >= 0.15F) {
-@@ -2190,7 +2394,7 @@
+@@ -2188,9 +2395,9 @@
+             return true;
+         }
  
-         if (pos.getY() >= 0 && pos.getY() < 256 && this.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
+-        if (pos.getY() >= 0 && pos.getY() < 256 && this.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
++        if (pos.getY() >= 0 && pos.getY() < ga$getHeight() && this.getLightFor(EnumSkyBlock.BLOCK, pos) < 10) {
              IBlockState iblockstate = this.getBlockState(pos);
 -            if (iblockstate.getMaterial() == Material.AIR && Blocks.SNOW_LAYER.canPlaceBlockAt(this, pos)) {
 +            if (iblockstate.getBlock().isAir(iblockstate, this, pos) && Blocks.SNOW_LAYER.canPlaceBlockAt(this, pos)) {
                  return true;
              }
          }
-@@ -2211,153 +2415,163 @@
+@@ -2211,153 +2418,163 @@
      private int getRawLight(BlockPos pos, EnumSkyBlock lightType) {
          if (lightType == EnumSkyBlock.SKY && this.canSeeSky(pos)) {
              return 15;
@@ -1202,7 +1260,7 @@
      }
  
      /** Runs through the list of updates to run and ticks them */
-@@ -2383,10 +2597,10 @@
+@@ -2383,10 +2600,10 @@
      /** Gets all entities within the specified AABB excluding the one passed into it. */
      public List<Entity> getEntitiesInAABBexcluding(@Nullable Entity entityIn, AxisAlignedBB boundingBox, @Nullable Predicate<? super Entity> predicate) {
          List<Entity> list = Lists.newArrayList();
@@ -1217,7 +1275,7 @@
  
          for (int i1 = i; i1 <= j; i1++) {
              for (int j1 = k; j1 <= l; j1++) {
-@@ -2429,10 +2643,10 @@
+@@ -2429,10 +2646,10 @@
      }
  
      public <T extends Entity> List<T> getEntitiesWithinAABB(Class<? extends T> clazz, AxisAlignedBB aabb, @Nullable Predicate<? super T> filter) {
@@ -1232,7 +1290,7 @@
          List<T> list = Lists.newArrayList();
  
          for (int i1 = i; i1 < j; i1++) {
-@@ -2498,10 +2712,11 @@
+@@ -2498,10 +2715,11 @@
      }
  
      public void loadEntities(Collection<Entity> entityCollection) {
@@ -1247,7 +1305,7 @@
          }
      }
  
-@@ -2513,12 +2728,14 @@
+@@ -2513,12 +2731,14 @@
      public boolean mayPlace(Block blockIn, BlockPos pos, boolean skipCollisionCheck, EnumFacing sidePlacedOn, @Nullable Entity placer) {
          IBlockState iblockstate = this.getBlockState(pos);
          AxisAlignedBB axisalignedbb = skipCollisionCheck ? null : blockIn.getDefaultState().getCollisionBoundingBox(this, pos);
@@ -1264,7 +1322,7 @@
          }
      }
  
-@@ -2579,7 +2796,7 @@
+@@ -2579,7 +2799,7 @@
  
      public int getRedstonePower(BlockPos pos, EnumFacing facing) {
          IBlockState iblockstate = this.getBlockState(pos);
@@ -1273,7 +1331,7 @@
      }
  
      public boolean isBlockPowered(BlockPos pos) {
-@@ -2716,6 +2933,8 @@
+@@ -2716,6 +2936,8 @@
                      d2 *= MoreObjects.firstNonNull(playerToDouble.apply(entityplayer1), 1.0);
                  }
  
@@ -1282,7 +1340,7 @@
                  if ((maxYDistance < 0.0 || Math.abs(entityplayer1.posY - posY) < maxYDistance * maxYDistance)
                      && (maxXZDistance < 0.0 || d1 < d2 * d2)
                      && (d0 == -1.0 || d1 < d0)) {
-@@ -2770,7 +2989,7 @@
+@@ -2770,7 +2992,7 @@
  
      /** gets the random world seed */
      public long getSeed() {
@@ -1291,7 +1349,7 @@
      }
  
      public long getTotalWorldTime() {
-@@ -2778,17 +2997,18 @@
+@@ -2778,17 +3000,18 @@
      }
  
      public long getWorldTime() {
@@ -1313,7 +1371,7 @@
          if (!this.getWorldBorder().contains(blockpos)) {
              blockpos = this.getHeight(new BlockPos(this.getWorldBorder().getCenterX(), 0.0, this.getWorldBorder().getCenterZ()));
          }
-@@ -2797,7 +3017,7 @@
+@@ -2797,7 +3020,7 @@
      }
  
      public void setSpawnPoint(BlockPos pos) {
@@ -1322,7 +1380,7 @@
      }
  
      /** spwans an entity and loads surrounding chunks */
-@@ -2814,11 +3034,16 @@
+@@ -2814,11 +3037,16 @@
          }
  
          if (!this.loadedEntityList.contains(entityIn)) {
@@ -1339,7 +1397,7 @@
          return true;
      }
  
-@@ -2906,8 +3131,7 @@
+@@ -2906,8 +3134,7 @@
      }
  
      public boolean isBlockinHighHumidity(BlockPos pos) {
@@ -1349,7 +1407,7 @@
      }
  
      @Nullable
-@@ -2959,12 +3183,12 @@
+@@ -2959,12 +3186,12 @@
  
      /** Returns maximum world height. */
      public int getHeight() {
@@ -1364,7 +1422,7 @@
      }
  
      /** puts the World Random seed to a specific state dependant on the inputs */
-@@ -2977,7 +3201,7 @@
+@@ -2977,7 +3204,7 @@
      /** Returns horizon height for use in rendering the sky. */
      @SideOnly(Side.CLIENT)
      public double getHorizon() {
@@ -1373,7 +1431,7 @@
      }
  
      /** Adds some basic stats of the world to the given crash report. */
-@@ -3031,17 +3255,18 @@
+@@ -3031,17 +3258,18 @@
      }
  
      public void updateComparatorOutputLevel(BlockPos pos, Block blockIn) {
@@ -1398,7 +1456,7 @@
                      }
                  }
              }
-@@ -3097,6 +3322,107 @@
+@@ -3097,6 +3325,107 @@
          return i >= -128 && i <= 128 && j >= -128 && j <= 128;
      }
  

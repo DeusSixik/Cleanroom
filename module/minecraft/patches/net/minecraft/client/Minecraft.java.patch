@@ -305,7 +305,16 @@
              if (!this.hasCrashed) {
                  System.exit(0);
              }
-@@ -980,6 +988,8 @@
+@@ -973,6 +981,8 @@
+ 
+     /** Called repeatedly from run() */
+     private void runGameLoop() throws IOException {
++//        com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.begin(this.gameDir);
++        try {
+         long i = System.nanoTime();
+         this.profiler.startSection("root");
+         if (Display.isCreated() && Display.isCloseRequested()) {
+@@ -980,6 +990,8 @@
          }
  
          this.timer.updateTimer();
@@ -314,16 +323,31 @@
          this.profiler.startSection("scheduledExecutables");
          synchronized (this.scheduledTasks) {
              while (!this.scheduledTasks.isEmpty()) {
-@@ -999,7 +1009,7 @@
+@@ -988,6 +1000,7 @@
+         }
+ 
+         this.profiler.endSection();
++//        com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.checkpoint(com.cleanroommc.kirino.engine.render.usage.debug.data.TerrainDiagnostics.Stage.SCHEDULED_TASKS);
+         long l = System.nanoTime();
+         this.profiler.startSection("tick");
+ 
+@@ -995,12 +1008,14 @@
+             this.runTick();
+         }
+ 
++//        com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.checkpoint(com.cleanroommc.kirino.engine.render.usage.debug.data.TerrainDiagnostics.Stage.CLIENT_TICK);
+         this.profiler.endStartSection("preRenderErrors");
          long i1 = System.nanoTime() - l;
          this.checkGLError("Pre render");
          this.profiler.endStartSection("sound");
 -        this.soundHandler.setListener(this.player, this.timer.renderPartialTicks);
 +        this.soundHandler.setListener(this.getRenderViewEntity(), this.timer.renderPartialTicks); //Forge: MC-46445 Spectator mode particles and sounds computed from where you have been before
          this.profiler.endSection();
++//        com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.checkpoint(com.cleanroommc.kirino.engine.render.usage.debug.data.TerrainDiagnostics.Stage.SOUND);
          this.profiler.startSection("render");
          GlStateManager.pushMatrix();
-@@ -1009,11 +1019,13 @@
+         GlStateManager.clear(16640);
+@@ -1009,13 +1024,16 @@
          GlStateManager.enableTexture2D();
          this.profiler.endSection();
          if (!this.skipRenderWorld) {
@@ -336,8 +360,38 @@
 +            net.minecraftforge.fml.common.FMLCommonHandler.instance().onRenderTickEnd(this.timer.renderPartialTicks);
          }
  
++//        com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.checkpoint(com.cleanroommc.kirino.engine.render.usage.debug.data.TerrainDiagnostics.Stage.GAME_RENDER);
          this.profiler.endSection();
-@@ -1096,7 +1108,7 @@
+         if (this.gameSettings.showDebugInfo && this.gameSettings.showDebugProfilerChart && !this.gameSettings.hideGUI) {
+             if (!this.profiler.profilingEnabled) {
+@@ -1038,7 +1056,9 @@
+         this.entityRenderer.renderStreamIndicator(this.timer.renderPartialTicks);
+         GlStateManager.popMatrix();
+         this.profiler.startSection("root");
++//        com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.checkpoint(com.cleanroommc.kirino.engine.render.usage.debug.data.TerrainDiagnostics.Stage.FRAME_PRESENT);
+         this.updateDisplay();
++//        com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.checkpoint(com.cleanroommc.kirino.engine.render.usage.debug.data.TerrainDiagnostics.Stage.DISPLAY_UPDATE);
+         Thread.yield();
+         this.checkGLError("Post render");
+         this.fpsCounter++;
+@@ -1081,11 +1101,16 @@
+ 
+         if (this.isFramerateLimitBelowMax()) {
+             this.profiler.startSection("fpslimit_wait");
++//            com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.checkpoint(com.cleanroommc.kirino.engine.render.usage.debug.data.TerrainDiagnostics.Stage.FRAME_PRESENT);
+             Display.sync(this.getLimitFramerate());
++//            com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.checkpoint(com.cleanroommc.kirino.engine.render.usage.debug.data.TerrainDiagnostics.Stage.FPS_LIMIT);
+             this.profiler.endSection();
+         }
+ 
+         this.profiler.endSection();
++        } finally {
++//            com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.end();
++        }
+     }
+ 
+     public void updateDisplay() {
+@@ -1096,7 +1121,7 @@
      }
  
      protected void checkWindowResize() {
@@ -346,7 +400,7 @@
              int i = this.displayWidth;
              int j = this.displayHeight;
              this.displayWidth = Display.getWidth();
-@@ -1308,9 +1320,9 @@
+@@ -1308,9 +1333,9 @@
          if (this.leftClickCounter <= 0 && !this.player.isHandActive()) {
              if (leftClick && this.objectMouseOver != null && this.objectMouseOver.typeOfHit == RayTraceResult.Type.BLOCK) {
                  BlockPos blockpos = this.objectMouseOver.getBlockPos();
@@ -359,7 +413,7 @@
                      this.player.swingArm(EnumHand.MAIN_HAND);
                  }
              } else {
-@@ -1333,7 +1345,8 @@
+@@ -1333,7 +1358,8 @@
                          break;
                      case BLOCK:
                          BlockPos blockpos = this.objectMouseOver.getBlockPos();
@@ -369,7 +423,7 @@
                              this.playerController.clickBlock(blockpos, this.objectMouseOver.sideHit);
                              break;
                          }
-@@ -1343,6 +1356,7 @@
+@@ -1343,6 +1369,7 @@
                          }
  
                          this.player.resetCooldown();
@@ -377,7 +431,7 @@
                  }
  
                  this.player.swingArm(EnumHand.MAIN_HAND);
-@@ -1399,6 +1413,7 @@
+@@ -1399,6 +1426,7 @@
                          }
                      }
  
@@ -385,7 +439,7 @@
                      if (!itemstack.isEmpty()
                          && this.playerController.processRightClick(this.player, this.world, enumhand) == EnumActionResult.SUCCESS) {
                          this.entityRenderer.itemRenderer.resetEquippedProgress(enumhand);
-@@ -1414,7 +1429,12 @@
+@@ -1414,7 +1442,12 @@
          try {
              this.fullscreen = !this.fullscreen;
              this.gameSettings.fullScreen = this.fullscreen;
@@ -399,7 +453,7 @@
                  this.updateDisplayMode();
                  this.displayWidth = Display.getDisplayMode().getWidth();
                  this.displayHeight = Display.getDisplayMode().getHeight();
-@@ -1444,7 +1464,17 @@
+@@ -1444,7 +1477,17 @@
                  this.updateFramebufferSize();
              }
  
@@ -418,7 +472,7 @@
              Display.setVSyncEnabled(this.gameSettings.enableVsync);
              this.updateDisplay();
          } catch (Exception exception) {
-@@ -1483,6 +1513,8 @@
+@@ -1483,6 +1526,8 @@
              this.rightClickDelayTimer--;
          }
  
@@ -427,7 +481,7 @@
          this.profiler.startSection("gui");
          if (!this.isGamePaused) {
              this.ingameGUI.updateTick();
-@@ -1632,6 +1664,7 @@
+@@ -1632,6 +1677,7 @@
          }
  
          this.profiler.endSection();
@@ -435,7 +489,7 @@
          this.systemTime = getSystemTime();
      }
  
-@@ -1705,6 +1738,7 @@
+@@ -1705,6 +1751,7 @@
                      }
                  }
              }
@@ -443,7 +497,7 @@
          }
  
          this.processKeyBinds();
-@@ -1896,6 +1930,8 @@
+@@ -1896,6 +1943,8 @@
  
      private void runTickMouse() throws IOException {
          while (Mouse.next()) {
@@ -452,7 +506,7 @@
              int i = Mouse.getEventButton();
              KeyBinding.setKeyBindState(i - 100, Mouse.getEventButtonState());
              if (Mouse.getEventButtonState()) {
-@@ -1931,6 +1967,7 @@
+@@ -1931,6 +1980,7 @@
                      this.currentScreen.handleMouseInput();
                  }
              }
@@ -460,15 +514,16 @@
          }
      }
  
-@@ -1949,6 +1986,7 @@
+@@ -1949,6 +1999,8 @@
  
      /** Arguments: World foldername,  World ingame name, WorldSettings */
      public void launchIntegratedServer(String folderName, String worldName, @Nullable WorldSettings worldSettingsIn) {
++//        com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.loading(this.gameDir);
 +        net.minecraftforge.fml.client.FMLClientHandler.instance().startIntegratedServer(folderName, worldName, worldSettingsIn);
          this.loadWorld(null);
          System.gc();
          ISaveHandler isavehandler = this.saveLoader.getSaveLoader(folderName, false);
-@@ -1990,6 +2028,11 @@
+@@ -1990,6 +2042,11 @@
          this.loadingScreen.displaySavingString(I18n.format("menu.loadingLevel"));
  
          while (!this.integratedServer.serverIsInRunLoop()) {
@@ -480,7 +535,7 @@
              String s = this.integratedServer.getUserMessage();
              if (s != null) {
                  this.loadingScreen.displayLoadingString(I18n.format(s));
-@@ -2007,8 +2050,13 @@
+@@ -2007,8 +2064,13 @@
          SocketAddress socketaddress = this.integratedServer.getNetworkSystem().addLocalEndpoint();
          NetworkManager networkmanager = NetworkManager.provideLocalClient(socketaddress);
          networkmanager.setNetHandler(new NetHandlerLoginClient(networkmanager, this, null));
@@ -496,16 +551,18 @@
          this.networkManager = networkmanager;
      }
  
-@@ -2019,6 +2067,8 @@
+@@ -2019,6 +2081,10 @@
  
      /** par2Str is displayed on the loading screen to the user unloads the current world first */
      public void loadWorld(@Nullable WorldClient worldClientIn, String loadingMessage) {
++        if (worldClientIn != null) {}
++//            com.cleanroommc.kirino.engine.render.usage.debug.data.ClientLoopDiagnostics.loading(this.gameDir);
 +        if (world != null) net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.WorldEvent.Unload(world));
 +
          if (worldClientIn == null) {
              NetHandlerPlayClient nethandlerplayclient = this.getConnection();
              if (nethandlerplayclient != null) {
-@@ -2027,6 +2077,14 @@
+@@ -2027,6 +2093,14 @@
  
              if (this.integratedServer != null && this.integratedServer.isAnvilFileSet()) {
                  this.integratedServer.initiateShutdown();
@@ -520,7 +577,7 @@
              }
  
              this.integratedServer = null;
-@@ -2047,6 +2105,7 @@
+@@ -2047,6 +2121,7 @@
              this.ingameGUI.resetPlayersOverlayFooterHeader();
              this.setServerData(null);
              this.integratedServerIsRunning = false;
@@ -528,7 +585,7 @@
          }
  
          this.soundHandler.stopSounds();
-@@ -2060,6 +2119,8 @@
+@@ -2060,6 +2135,8 @@
          }
  
          TileEntityRendererDispatcher.instance.setWorld(worldClientIn);
@@ -537,7 +594,7 @@
          if (worldClientIn != null) {
              if (!this.integratedServerIsRunning) {
                  AuthenticationService authenticationservice = new YggdrasilAuthenticationService(this.proxy, UUID.randomUUID().toString());
-@@ -2112,6 +2173,7 @@
+@@ -2112,6 +2189,7 @@
                  this.player == null ? new RecipeBook() : this.player.getRecipeBook()
              );
          this.player.getDataManager().setEntryValues(entityplayersp.getDataManager().getAll());
@@ -545,7 +602,7 @@
          this.player.dimension = dimension;
          this.renderViewEntity = this.player;
          this.player.preparePlayerToSpawn();
-@@ -2153,110 +2215,8 @@
+@@ -2153,110 +2231,8 @@
      /** Called when user clicked he's mouse middle button (pick block) */
      private void middleClickMouse() {
          if (this.objectMouseOver != null && this.objectMouseOver.typeOfHit != RayTraceResult.Type.MISS) {
@@ -658,7 +715,7 @@
          }
      }
  
-@@ -2288,12 +2248,16 @@
+@@ -2288,12 +2264,16 @@
          });
          theCrash.getCategory().addDetail("LWJGL", new ICrashReportDetail<String>() {
              public String call() throws Exception {
@@ -677,7 +734,7 @@
              }
          });
          theCrash.getCategory().addDetail("GL Caps", new ICrashReportDetail<String>() {
-@@ -2372,6 +2336,7 @@
+@@ -2372,6 +2352,7 @@
          return instance;
      }
  
@@ -685,7 +742,7 @@
      public ListenableFuture<Object> scheduleResourcesRefresh() {
          return this.addScheduledTask(new Runnable() {
              @Override
-@@ -2536,15 +2501,8 @@
+@@ -2536,15 +2517,8 @@
  
      /** Used in the usage snooper. */
      public static int getGLMaximumTextureSize() {
@@ -703,7 +760,7 @@
      }
  
      /** Returns whether snooping is enabled or not. */
-@@ -2658,6 +2616,9 @@
+@@ -2658,6 +2632,9 @@
          }
  
          if (this.player != null) {
@@ -713,7 +770,7 @@
              if (this.player.world.provider instanceof WorldProviderHell) {
                  return MusicTicker.MusicType.NETHER;
              } else if (this.player.world.provider instanceof WorldProviderEnd) {
-@@ -2677,9 +2638,9 @@
+@@ -2677,9 +2654,9 @@
          if (i != 0 && !Keyboard.isRepeatEvent()) {
              if (!(this.currentScreen instanceof GuiControls) || ((GuiControls)this.currentScreen).time <= getSystemTime() - 20L) {
                  if (Keyboard.getEventKeyState()) {
@@ -725,7 +782,7 @@
                          this.ingameGUI
                              .getChatGUI()
                              .printChatMessage(ScreenShotHelper.saveScreenshot(this.gameDir, this.displayWidth, this.displayHeight, this.framebuffer));
-@@ -2691,7 +2652,7 @@
+@@ -2691,7 +2668,7 @@
                              ((ScreenChatOptions)this.currentScreen).updateNarratorButton();
                          }
                      }
@@ -734,7 +791,7 @@
              }
          }
      }
-@@ -2720,7 +2681,7 @@
+@@ -2720,7 +2697,7 @@
              try {
                  return Futures.immediateFuture(callableToSchedule.call());
              } catch (Exception exception) {
@@ -743,7 +800,7 @@
              }
          } else {
              ListenableFutureTask<V> listenablefuturetask = ListenableFutureTask.create(callableToSchedule);
-@@ -2798,11 +2759,24 @@
+@@ -2798,11 +2775,24 @@
          return this.timer.elapsedPartialTicks;
      }
  
@@ -769,7 +826,7 @@
      public boolean isReducedDebug() {
          return this.player != null && this.player.hasReducedDebug() || this.gameSettings.reducedDebugInfo;
      }
-@@ -2814,4 +2788,8 @@
+@@ -2814,4 +2804,8 @@
      public Tutorial getTutorial() {
          return this.tutorial;
      }

@@ -1,6 +1,16 @@
 --- original/net/minecraft/world/gen/ChunkProviderServer.java
 +++ modified/net/minecraft/world/gen/ChunkProviderServer.java
-@@ -34,6 +34,7 @@
+@@ -1,7 +1,9 @@
+ package net.minecraft.world.gen;
+ 
++import com.cleanroommc.generator_accelerator.TracyServerMarkers;
+ import com.google.common.collect.Lists;
+ import com.google.common.collect.Sets;
++import dev.sixik.tracy.Tracy;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+ import java.io.IOException;
+@@ -34,6 +36,7 @@
      /** map of chunk Id's to Chunk instances */
      public final Long2ObjectMap<Chunk> loadedChunks = new Long2ObjectOpenHashMap<>(8192);
      public final WorldServer world;
@@ -8,7 +18,7 @@
  
      public ChunkProviderServer(WorldServer worldObjIn, IChunkLoader chunkLoaderIn, IChunkGenerator chunkGeneratorIn) {
          this.world = worldObjIn;
-@@ -82,16 +83,41 @@
+@@ -82,16 +85,41 @@
  
      @Nullable
      public Chunk loadChunk(int x, int z) {
@@ -52,7 +62,58 @@
          return chunk;
      }
  
-@@ -187,6 +213,10 @@
+@@ -102,6 +130,7 @@
+             long i = ChunkPos.asLong(x, z);
+ 
+             try {
++                Tracy.zoneBegin(TracyServerMarkers.CHUNK_GENERATE);
+                 chunk = this.chunkGenerator.generateChunk(x, z);
+             } catch (Throwable throwable) {
+                 CrashReport crashreport = CrashReport.makeCrashReport(throwable, "Exception generating new chunk");
+@@ -110,6 +139,8 @@
+                 crashreportcategory.addCrashSection("Position hash", i);
+                 crashreportcategory.addCrashSection("Generator", this.chunkGenerator);
+                 throw new ReportedException(crashreport);
++            } finally {
++                Tracy.zoneEnd();
+             }
+ 
+             this.loadedChunks.put(i, chunk);
+@@ -122,6 +153,7 @@
+ 
+     @Nullable
+     private Chunk loadChunkFromFile(int x, int z) {
++        Tracy.zoneBegin(TracyServerMarkers.CHUNK_LOAD);
+         try {
+             Chunk chunk = this.chunkLoader.loadChunk(this.world, x, z);
+             if (chunk != null) {
+@@ -133,6 +165,8 @@
+         } catch (Exception exception) {
+             LOGGER.error("Couldn't load chunk", exception);
+             return null;
++        } finally {
++            Tracy.zoneEnd();
+         }
+     }
+ 
+@@ -145,6 +179,7 @@
+     }
+ 
+     private void saveChunkData(Chunk chunkIn) {
++        Tracy.zoneBegin(TracyServerMarkers.CHUNK_SAVE);
+         try {
+             chunkIn.setLastSaveTime(this.world.getTotalWorldTime());
+             this.chunkLoader.saveChunk(this.world, chunkIn);
+@@ -152,6 +187,8 @@
+             LOGGER.error("Couldn't save chunk", ioexception);
+         } catch (MinecraftException minecraftexception) {
+             LOGGER.error("Couldn't save chunk; already in use by another instance of Minecraft?", minecraftexception);
++        } finally {
++            Tracy.zoneEnd();
+         }
+     }
+ 
+@@ -187,6 +224,10 @@
      public boolean tick() {
          if (!this.world.disableLevelSaving) {
              if (!this.droppedChunks.isEmpty()) {
@@ -63,7 +124,7 @@
                  Iterator<Long> iterator = this.droppedChunks.iterator();
  
                  for (int i = 0; i < 100 && iterator.hasNext(); iterator.remove()) {
-@@ -194,6 +224,7 @@
+@@ -194,6 +235,7 @@
                      Chunk chunk = this.loadedChunks.get(olong);
                      if (chunk != null && chunk.unloadQueued) {
                          chunk.onUnload();
@@ -71,7 +132,7 @@
                          this.saveChunkData(chunk);
                          this.saveChunkExtraData(chunk);
                          this.loadedChunks.remove(olong);
-@@ -202,6 +233,8 @@
+@@ -202,6 +244,8 @@
                  }
              }
  

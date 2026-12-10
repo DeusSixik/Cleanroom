@@ -1,0 +1,10 @@
+--- original/net/minecraft/world/gen/structure/WoodlandMansion.java
++++ modified/net/minecraft/world/gen/structure/WoodlandMansion.java
+@@ -86,6 +86,7 @@
+         private void create(World p_191092_1_, ChunkGeneratorOverworld p_191092_2_, Random p_191092_3_, int p_191092_4_, int p_191092_5_) {
+             Rotation rotation = Rotation.values()[p_191092_3_.nextInt(Rotation.values().length)];
+             ChunkPrimer chunkprimer = new ChunkPrimer();
++            chunkprimer.ga$setHeight(p_191092_1_.ga$getHeight());
+             p_191092_2_.setBlocksInChunk(p_191092_4_, p_191092_5_, chunkprimer);
+             int i = 5;
+             int j = 5;
