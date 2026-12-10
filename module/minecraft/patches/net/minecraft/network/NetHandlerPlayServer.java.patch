@@ -12,7 +12,7 @@
                      this.netManager.sendPacket(new SPacketMoveVehicle(entity));
                      return;
                  }
-@@ -649,7 +651,11 @@
+@@ -649,9 +651,13 @@
                  double d1 = this.player.posY - (blockpos.getY() + 0.5) + 1.5;
                  double d2 = this.player.posZ - (blockpos.getZ() + 0.5);
                  double d3 = d0 * d0 + d1 * d1 + d2 * d2;
@@ -23,14 +23,19 @@
 +
 +                if (d3 > dist) {
                      return;
-                 } else if (blockpos.getY() >= this.server.getBuildLimit()) {
+-                } else if (blockpos.getY() >= this.server.getBuildLimit()) {
++                } else if (blockpos.getY() >= worldserver.ga$getHeight()) {
                      return;
-@@ -690,11 +696,13 @@
+                 } else {
+                     if (packetIn.getAction() == CPacketPlayerDigging.Action.START_DESTROY_BLOCK) {
+@@ -689,12 +695,14 @@
+         BlockPos blockpos = packetIn.getPos();
          EnumFacing enumfacing = packetIn.getDirection();
          this.player.markPlayerActive();
-         if (blockpos.getY() < this.server.getBuildLimit() - 1
+-        if (blockpos.getY() < this.server.getBuildLimit() - 1
 -            || enumfacing != EnumFacing.UP && blockpos.getY() < this.server.getBuildLimit()) {
-+                || enumfacing != EnumFacing.UP && blockpos.getY() < this.server.getBuildLimit()) {
++        if (blockpos.getY() < worldserver.ga$getHeight() - 1
++                || enumfacing != EnumFacing.UP && blockpos.getY() < worldserver.ga$getHeight()) {
 +            double dist = player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue() + 3;
 +            dist *= dist;
              if (this.targetPos == null
@@ -43,6 +48,15 @@
                  this.player
                      .interactionManager
                      .processRightClickBlock(
+@@ -710,7 +718,7 @@
+                     );
+             }
+         } else {
+-            TextComponentTranslation textcomponenttranslation = new TextComponentTranslation("build.tooHigh", this.server.getBuildLimit());
++            TextComponentTranslation textcomponenttranslation = new TextComponentTranslation("build.tooHigh", worldserver.ga$getHeight());
+             textcomponenttranslation.getStyle().setColor(TextFormatting.RED);
+             this.player.connection.sendPacket(new SPacketChat(textcomponenttranslation, ChatType.GAME_INFO));
+         }
 @@ -752,18 +760,19 @@
                  this.player.dismountRidingEntity();
                  if (entity.world == this.player.world) {

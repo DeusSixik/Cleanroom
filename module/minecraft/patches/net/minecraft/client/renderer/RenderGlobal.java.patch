@@ -60,6 +60,15 @@
                          boolean flag = this.renderManager.shouldRender(entity2, camera, d0, d1, d2)
                              || entity2.isRidingOrBeingRiddenBy(this.mc.player);
                          if (flag) {
+@@ -569,7 +577,7 @@
+                             if ((entity2 != this.mc.getRenderViewEntity() || this.mc.gameSettings.thirdPersonView != 0 || flag1)
+                                 && (
+                                     !(entity2.posY >= 0.0)
+-                                        || !(entity2.posY < 256.0)
++                                        || !(entity2.posY < this.world.ga$getHeight())
+                                         || this.world.isBlockLoaded(blockpos$pooledmutableblockpos.setPos(entity2))
+                                 )) {
+                                 this.countEntitiesRendered++;
 @@ -594,6 +602,7 @@
                  }
              }
@@ -93,7 +102,13 @@
  
              this.preRenderDamagedBlocks();
  
-@@ -817,7 +830,8 @@
+@@ -812,12 +825,13 @@
+                     queue.add(renderglobal$containerlocalrenderinformation3);
+                 }
+             } else {
+-                int i = blockpos1.getY() > 0 ? 248 : 8;
++                int i = blockpos1.getY() > 0 ? this.world.ga$getHeight() - 8 : 8;
+ 
                  for (int j = -this.renderDistanceChunks; j <= this.renderDistanceChunks; j++) {
                      for (int k = -this.renderDistanceChunks; k <= this.renderDistanceChunks; k++) {
                          RenderChunk renderchunk1 = this.viewFrustum.getRenderChunk(new BlockPos((j << 4) + 8, i, (k << 4) + 8));
@@ -113,6 +128,15 @@
                      this.chunksToUpdate.add(renderchunk4);
                  } else {
                      this.mc.profiler.startSection("build near");
+@@ -903,7 +918,7 @@
+         BlockPos blockpos = renderChunkBase.getBlockPosOffset16(facing);
+         if (MathHelper.abs(playerPos.getX() - blockpos.getX()) > this.renderDistanceChunks * 16) {
+             return null;
+-        } else if (blockpos.getY() < 0 || blockpos.getY() >= 256) {
++        } else if (blockpos.getY() < 0 || blockpos.getY() >= this.world.ga$getHeight()) {
+             return null;
+         } else {
+             return MathHelper.abs(playerPos.getZ() - blockpos.getZ()) > this.renderDistanceChunks * 16
 @@ -1120,6 +1135,12 @@
      }
  

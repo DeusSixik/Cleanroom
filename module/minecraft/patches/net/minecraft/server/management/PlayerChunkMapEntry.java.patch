@@ -1,7 +1,10 @@
 --- original/net/minecraft/server/management/PlayerChunkMapEntry.java
 +++ modified/net/minecraft/server/management/PlayerChunkMapEntry.java
-@@ -31,11 +31,18 @@
+@@ -29,13 +29,21 @@
+     private Chunk chunk;
+     private int changes;
      private int changedSectionFilter;
++    private boolean requiresSectionResync;
      private long lastUpdateInhabitedTime;
      private boolean sentToPlayers;
 +    private Runnable loadedRunnable = new Runnable() {
@@ -20,7 +23,7 @@
      }
  
      public ChunkPos getPos() {
-@@ -55,17 +62,34 @@
+@@ -55,17 +63,34 @@
              this.players.add(player);
              if (this.sentToPlayers) {
                  this.sendToPlayer(player);
@@ -55,7 +58,7 @@
              if (this.players.isEmpty()) {
                  this.playerChunkMap.removeEntry(this);
              }
-@@ -74,6 +98,7 @@
+@@ -74,6 +99,7 @@
  
      /** Provide the chunk at the player's location. Can fail, returning false, if the player is a spectator floating outside of any pre-existing chunks, and the server is not configured to allow chunk generation for spectators. */
      public boolean providePlayerChunk(boolean canGenerate) {
@@ -63,12 +66,15 @@
          if (this.chunk != null) {
              return true;
          }
-@@ -109,11 +134,14 @@
+@@ -108,12 +134,16 @@
+ 
          this.changes = 0;
          this.changedSectionFilter = 0;
++        this.requiresSectionResync = false;
          this.sentToPlayers = true;
+-        Packet<?> packet = new SPacketChunkData(this.chunk, 65535);
 +        if (this.players.isEmpty()) return true; // Forge: fix MC-120780
-         Packet<?> packet = new SPacketChunkData(this.chunk, 65535);
++        Packet<?> packet = new SPacketChunkData(this.chunk, SPacketChunkData.getFullChunkSectionMask(this.chunk));
  
          for (EntityPlayerMP entityplayermp : this.players) {
              entityplayermp.connection.sendPacket(packet);
@@ -78,17 +84,35 @@
          }
  
          return true;
-@@ -143,7 +171,8 @@
+@@ -122,7 +152,7 @@
+     /** Fully resyncs this chunk's blocks, tile entities, and entity attachments (passengers and leashes) to all tracking players */
+     public void sendToPlayer(EntityPlayerMP player) {
+         if (this.sentToPlayers) {
+-            player.connection.sendPacket(new SPacketChunkData(this.chunk, 65535));
++            player.connection.sendPacket(new SPacketChunkData(this.chunk, SPacketChunkData.getFullChunkSectionMask(this.chunk)));
+             this.playerChunkMap.getWorldServer().getEntityTracker().sendLeashedEntitiesInChunk(player, this.chunk);
+         }
+     }
+@@ -143,15 +173,23 @@
              }
  
              this.changedSectionFilter |= 1 << (y >> 4);
 -            if (this.changes < 64) {
++            if (y > 255) {
++                this.requiresSectionResync = true;
++            }
 +
 + { //Forge; Cache everything, so always run
                  short short1 = (short)(x << 12 | z << 8 | y);
  
-                 for (int i = 0; i < this.changes; i++) {
-@@ -152,6 +181,8 @@
+-                for (int i = 0; i < this.changes; i++) {
+-                    if (this.changedBlocks[i] == short1) {
+-                        return;
++                if (!this.requiresSectionResync) {
++                    for (int i = 0; i < this.changes; i++) {
++                        if (this.changedBlocks[i] == short1) {
++                            return;
++                        }
                      }
                  }
  
@@ -97,7 +121,7 @@
                  this.changedBlocks[this.changes++] = short1;
              }
          }
-@@ -165,6 +196,7 @@
+@@ -165,29 +203,37 @@
          }
      }
  
@@ -105,7 +129,10 @@
      public void update() {
          if (this.sentToPlayers && this.chunk != null) {
              if (this.changes != 0) {
-@@ -174,20 +206,27 @@
+-                if (this.changes == 1) {
++                if (this.changes == 1 && !this.requiresSectionResync) {
+                     int i = (this.changedBlocks[0] >> 12 & 15) + this.pos.x * 16;
+                     int j = this.changedBlocks[0] & 255;
                      int k = (this.changedBlocks[0] >> 8 & 15) + this.pos.z * 16;
                      BlockPos blockpos = new BlockPos(i, j, k);
                      this.sendPacket(new SPacketBlockChange(this.playerChunkMap.getWorldServer(), blockpos));
@@ -116,7 +143,7 @@
                          this.sendBlockEntity(this.playerChunkMap.getWorldServer().getTileEntity(blockpos));
                      }
 -                } else if (this.changes == 64) {
-+                } else if (this.changes >= net.minecraftforge.common.ForgeModContainer.clumpingThreshold) {
++                } else if (this.requiresSectionResync || this.changes >= net.minecraftforge.common.ForgeModContainer.clumpingThreshold) {
                      this.sendPacket(new SPacketChunkData(this.chunk, this.changedSectionFilter));
 +                    //TODO: FDix Mojang's fuckup to modded by combining all TE data into the chunk data packet... seriously... packet size explosion!
                  } else {
@@ -136,7 +163,15 @@
                              this.sendBlockEntity(this.playerChunkMap.getWorldServer().getTileEntity(blockpos1));
                          }
                      }
-@@ -250,4 +289,8 @@
+@@ -195,6 +241,7 @@
+ 
+                 this.changes = 0;
+                 this.changedSectionFilter = 0;
++                this.requiresSectionResync = false;
+             }
+         }
+     }
+@@ -250,4 +297,8 @@
  
          return d0;
      }

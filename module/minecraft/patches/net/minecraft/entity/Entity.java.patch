@@ -46,6 +46,15 @@
      public int getEntityId() {
          return this.entityId;
      }
+@@ -299,7 +311,7 @@
+     @SideOnly(Side.CLIENT)
+     protected void preparePlayerToSpawn() {
+         if (this.world != null) {
+-            while (this.posY > 0.0 && this.posY < 256.0) {
++            while (this.posY > 0.0 && this.posY < this.world.ga$getHeight()) {
+                 this.setPosition(this.posX, this.posY, this.posZ);
+                 if (this.world.getCollisionBoxes(this, this.getEntityBoundingBox()).isEmpty()) {
+                     break;
 @@ -373,6 +385,7 @@
          this.posX = x;
          this.posY = y;

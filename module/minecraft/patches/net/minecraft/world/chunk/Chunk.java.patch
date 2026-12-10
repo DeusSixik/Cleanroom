@@ -38,7 +38,12 @@
      /** Whether or not this Chunk is currently loaded into the World */
      private boolean loaded;
      /** Reference to the World object. */
-@@ -91,24 +93,35 @@
+@@ -87,28 +89,39 @@
+     public boolean unloadQueued;
+ 
+     public Chunk(World worldIn, int x, int z) {
+-        this.entityLists = new ClassInheritanceMultiMap[16];
++        this.entityLists = new ClassInheritanceMultiMap[worldIn.ga$getSectionsCount()];
          this.world = worldIn;
          this.x = x;
          this.z = z;

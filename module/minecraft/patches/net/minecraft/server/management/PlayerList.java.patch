@@ -136,7 +136,17 @@
          entityplayermp.setEntityId(playerIn.getEntityId());
          entityplayermp.setCommandStats(playerIn);
          entityplayermp.setPrimaryHand(playerIn.getPrimaryHand());
-@@ -514,6 +550,7 @@
+@@ -481,7 +517,8 @@
+ 
+         worldserver.getChunkProvider().provideChunk((int)entityplayermp.posX >> 4, (int)entityplayermp.posZ >> 4);
+ 
+-        while (!worldserver.getCollisionBoxes(entityplayermp, entityplayermp.getEntityBoundingBox()).isEmpty() && entityplayermp.posY < 256.0) {
++        while (!worldserver.getCollisionBoxes(entityplayermp, entityplayermp.getEntityBoundingBox()).isEmpty()
++                && entityplayermp.posY < worldserver.ga$getHeight() - 1.0) {
+             entityplayermp.setPosition(entityplayermp.posX, entityplayermp.posY + 1.0, entityplayermp.posZ);
+         }
+ 
+@@ -514,6 +551,7 @@
          this.uuidToPlayerMap.put(entityplayermp.getUniqueID(), entityplayermp);
          entityplayermp.addSelfToInternalCraftingInventory();
          entityplayermp.setHealth(entityplayermp.getHealth());
@@ -144,7 +154,7 @@
          return entityplayermp;
      }
  
-@@ -526,23 +563,32 @@
+@@ -526,23 +564,32 @@
      }
  
      public void changePlayerDimension(EntityPlayerMP player, int dimensionIn) {
@@ -186,7 +196,7 @@
          this.preparePlayer(player, worldserver);
          player.connection
              .setPlayerLocation(
-@@ -556,30 +602,47 @@
+@@ -556,30 +603,47 @@
          for (PotionEffect potioneffect : player.getActivePotionEffects()) {
              player.connection.sendPacket(new SPacketEntityEffect(player.getEntityId(), potioneffect));
          }
@@ -239,7 +249,7 @@
              BlockPos blockpos;
              if (lastDimension == 1) {
                  blockpos = toWorldIn.getSpawnPoint();
-@@ -597,13 +660,15 @@
+@@ -597,13 +661,15 @@
          }
  
          oldWorldIn.profiler.endSection();

@@ -1,0 +1,27 @@
+--- original/net/minecraft/network/play/server/SPacketChunkData.java
++++ modified/net/minecraft/network/play/server/SPacketChunkData.java
+@@ -31,7 +31,7 @@
+     public SPacketChunkData(Chunk chunkIn, int changedSectionFilter) {
+         this.chunkX = chunkIn.x;
+         this.chunkZ = chunkIn.z;
+-        this.fullChunk = changedSectionFilter == 65535;
++        this.fullChunk = changedSectionFilter == getFullChunkSectionMask(chunkIn);
+         boolean flag = chunkIn.getWorld().provider.hasSkyLight();
+         this.buffer = new byte[this.calculateChunkSize(chunkIn, flag, changedSectionFilter)];
+         this.availableSections = this.extractChunkData(new PacketBuffer(this.getWriteBuffer()), chunkIn, flag, changedSectionFilter);
+@@ -48,6 +48,15 @@
+         }
+     }
+ 
++    public static int getFullChunkSectionMask(Chunk chunkIn) {
++        int sectionCount = chunkIn.getBlockStorageArray().length;
++        if (sectionCount > Integer.SIZE) {
++            throw new IllegalArgumentException("Chunk section masks support at most 32 sections");
++        }
++
++        return sectionCount == Integer.SIZE ? -1 : (1 << sectionCount) - 1;
++    }
++
+     /** Reads the raw packet data from the data stream. */
+     @Override
+     public void readPacketData(PacketBuffer buf) throws IOException {

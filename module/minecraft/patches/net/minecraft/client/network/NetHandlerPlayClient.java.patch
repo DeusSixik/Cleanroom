@@ -9,7 +9,14 @@
              packetIn.getDifficulty(),
              this.client.profiler
          );
-@@ -735,15 +735,16 @@
+@@ -729,21 +729,22 @@
+                 0,
+                 packetIn.getChunkZ() << 4,
+                 (packetIn.getChunkX() << 4) + 15,
+-                256,
++                this.world.ga$getHeight() - 1,
+                 (packetIn.getChunkZ() << 4) + 15
+             );
          Chunk chunk = this.world.getChunk(packetIn.getChunkX(), packetIn.getChunkZ());
          chunk.read(packetIn.getReadBuffer(), packetIn.getExtractedSize(), packetIn.isFullChunk());
          this.world
@@ -27,7 +34,7 @@
 +            0,
 +            packetIn.getChunkZ() << 4,
 +            (packetIn.getChunkX() << 4) + 15,
-+            256,
++            this.world.ga$getHeight() - 1,
 +            (packetIn.getChunkZ() << 4) + 15
 +        );
 +

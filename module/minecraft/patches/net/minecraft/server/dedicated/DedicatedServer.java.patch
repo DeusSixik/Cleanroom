@@ -46,15 +46,18 @@
          this.setPlayerList(new DedicatedPlayerList(this));
          long j = System.nanoTime();
          if (this.getFolderName() == null) {
-@@ -225,6 +232,7 @@
+@@ -225,8 +232,10 @@
          TileEntitySkull.setProfileCache(this.getPlayerProfileCache());
          TileEntitySkull.setSessionService(this.getMinecraftSessionService());
          PlayerProfileCache.setOnlineMode(this.isServerInOnlineMode());
 +        if (!net.minecraftforge.fml.common.FMLCommonHandler.instance().handleServerAboutToStart(this)) return false;
          LOGGER.info("Preparing level \"{}\"", this.getFolderName());
          this.loadAllWorlds(this.getFolderName(), this.getFolderName(), k, worldtype, s2);
++        this.settings.setProperty("max-build-height", this.getBuildLimit());
          long i1 = System.nanoTime() - j;
-@@ -258,7 +266,8 @@
+         String s3 = String.format("%.3fs", i1 / 1.0E9);
+         LOGGER.info("Done ({})! For help, type \"help\" or \"?\"", s3);
+@@ -258,7 +267,8 @@
          }
  
          Items.AIR.getSubItems(CreativeTabs.SEARCH, NonNullList.create());
@@ -64,7 +67,7 @@
      }
  
      public String loadResourcePackSHA() {
-@@ -478,7 +487,7 @@
+@@ -478,7 +488,7 @@
  
      @Override
      public boolean isBlockProtected(World worldIn, BlockPos pos, EntityPlayer playerIn) {
@@ -73,7 +76,7 @@
              return false;
          }
  
-@@ -543,6 +552,9 @@
+@@ -543,6 +553,9 @@
          return this.settings.getIntProperty("network-compression-threshold", super.getNetworkCompressionThreshold());
      }
  

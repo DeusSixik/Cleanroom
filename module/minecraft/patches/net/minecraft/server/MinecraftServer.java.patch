@@ -77,7 +77,7 @@
          for (int i = 0; i < this.worlds.length; i++) {
              int j = 0;
              if (i == 1) {
-@@ -299,8 +296,21 @@
+@@ -299,8 +296,22 @@
                  this.worlds[i].getWorldInfo().setGameType(this.getGameType());
              }
          }
@@ -97,10 +97,11 @@
 +        }
 +
 +        this.playerList.setPlayerManager(new WorldServer[]{ overWorld });
++        this.setBuildLimit(overWorld.ga$getHeight());
          this.setDifficultyForAllWorlds(this.getDifficulty());
          this.initialWorldChunkLoad();
      }
-@@ -314,7 +324,7 @@
+@@ -314,7 +325,7 @@
          this.setUserMessage("menu.generatingTerrain");
          int j1 = 0;
          LOGGER.info("Preparing start region for level 0");
@@ -109,7 +110,7 @@
          BlockPos blockpos = worldserver.getSpawnPoint();
          long k1 = getCurrentTimeMillis();
  
-@@ -421,14 +431,22 @@
+@@ -421,14 +432,22 @@
  
              for (WorldServer worldserver1 : this.worlds) {
                  if (worldserver1 != null) {
@@ -132,7 +133,7 @@
      }
  
      /** "getHostname" is already taken, but both return the hostname. */
-@@ -454,7 +472,15 @@
+@@ -454,7 +473,15 @@
      @Override
      public void run() {
          try {
@@ -148,7 +149,7 @@
                  this.currentTime = getCurrentTimeMillis();
                  long i = 0L;
                  this.statusResponse.setServerDescription(new TextComponentString(this.motd));
-@@ -492,9 +518,15 @@
+@@ -492,9 +519,15 @@
                      Thread.sleep(Math.max(1L, 50L - i));
                      this.serverIsRunning = true;
                  }
@@ -164,7 +165,7 @@
          } catch (Throwable throwable1) {
              LOGGER.error("Encountered an unexpected exception", throwable1);
              CrashReport crashreport = null;
-@@ -513,14 +545,17 @@
+@@ -513,14 +546,17 @@
                  LOGGER.error("We were unable to save this crash report to disk.");
              }
  
@@ -183,7 +184,7 @@
                  this.systemExitNow();
              }
          }
-@@ -542,6 +577,7 @@
+@@ -542,6 +578,7 @@
                  ImageIO.write(bufferedimage, "PNG", new ByteBufOutputStream(bytebuf));
                  ByteBuf bytebuf1 = Base64.encode(bytebuf);
                  response.setFavicon("data:image/png;base64," + bytebuf1.toString(StandardCharsets.UTF_8));
@@ -191,7 +192,7 @@
              } catch (Exception exception) {
                  LOGGER.error("Couldn't load server icon", exception);
              } finally {
-@@ -575,7 +611,18 @@
+@@ -575,7 +612,18 @@
  
      /** Main function called by run() every loop. */
      public void tick() {
@@ -210,7 +211,7 @@
          this.tickCounter++;
          if (this.startProfiling) {
              this.startProfiling = false;
-@@ -597,13 +644,19 @@
+@@ -597,13 +645,19 @@
  
              Collections.shuffle(Arrays.asList(agameprofile));
              this.statusResponse.getPlayers().setPlayers(agameprofile);
@@ -233,7 +234,7 @@
          }
  
          this.profiler.startSection("tallying");
-@@ -620,22 +673,41 @@
+@@ -620,22 +674,41 @@
  
          this.profiler.endSection();
          this.profiler.endSection();
@@ -281,7 +282,7 @@
                  this.profiler.func_194340_a(() -> worldserver.getWorldInfo().getWorldName());
                  if (this.tickCounter % 20 == 0) {
                      this.profiler.startSection("timeSync");
-@@ -644,29 +716,37 @@
+@@ -644,29 +717,37 @@
                              new SPacketTimeUpdate(
                                  worldserver.getTotalWorldTime(), worldserver.getWorldTime(), worldserver.getGameRules().getBoolean("doDaylightCycle")
                              ),
@@ -320,7 +321,7 @@
                  this.profiler.endSection();
                  this.profiler.startSection("tracker");
                  worldserver.getEntityTracker().tick();
-@@ -674,13 +754,25 @@
+@@ -674,13 +755,25 @@
                  this.profiler.endSection();
              }
  
@@ -349,7 +350,7 @@
          this.profiler.endStartSection("commandFunctions");
          this.getFunctionManager().update();
          this.profiler.endStartSection("tickables");
-@@ -703,6 +795,15 @@
+@@ -703,6 +796,15 @@
  
      @SideOnly(Side.SERVER)
      public static void main(String[] p_main_0_) {
@@ -365,7 +366,7 @@
          Bootstrap.register();
  
          try {
-@@ -796,7 +897,8 @@
+@@ -796,7 +898,8 @@
      }
  
      public void startServerThread() {
@@ -375,7 +376,7 @@
          this.serverThread.start();
      }
  
-@@ -818,11 +920,12 @@
+@@ -818,11 +921,12 @@
  
      /** Gets the worldServer by the given dimension. */
      public WorldServer getWorld(int dimension) {
@@ -392,7 +393,7 @@
      }
  
      /** Returns the server's Minecraft version as string. */
-@@ -871,7 +974,7 @@
+@@ -871,7 +975,7 @@
      }
  
      public String getServerModName() {
@@ -401,7 +402,7 @@
      }
  
      /** Adds the server info, including from theWorldServer, to the crash report. */
-@@ -1354,7 +1457,7 @@
+@@ -1354,7 +1458,7 @@
              try {
                  return Futures.immediateFuture(callable.call());
              } catch (Exception exception) {
@@ -410,7 +411,7 @@
              }
          }
      }
-@@ -1408,4 +1511,8 @@
+@@ -1408,4 +1512,8 @@
              this.addScheduledTask(this::reload);
          }
      }

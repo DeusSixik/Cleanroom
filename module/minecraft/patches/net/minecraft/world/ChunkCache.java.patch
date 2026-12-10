@@ -16,6 +16,15 @@
          return this.chunkArray[i][j].getTileEntity(pos, createType);
      }
  
+@@ -79,7 +80,7 @@
+ 
+     @Override
+     public IBlockState getBlockState(BlockPos pos) {
+-        if (pos.getY() >= 0 && pos.getY() < 256) {
++        if (pos.getY() >= 0 && pos.getY() < this.world.ga$getHeight()) {
+             int i = (pos.getX() >> 4) - this.chunkX;
+             int j = (pos.getZ() >> 4) - this.chunkZ;
+             if (i >= 0 && i < this.chunkArray.length && j >= 0 && j < this.chunkArray[i].length) {
 @@ -98,6 +99,7 @@
      public Biome getBiome(BlockPos pos) {
          int i = (pos.getX() >> 4) - this.chunkX;
@@ -23,6 +32,15 @@
 +        if (!withinBounds(i, j)) return net.minecraft.init.Biomes.PLAINS;
          return this.chunkArray[i][j].getBiome(pos, this.world.getBiomeProvider());
      }
+ 
+@@ -107,7 +109,7 @@
+             return 0;
+         }
+ 
+-        if (pos.getY() >= 0 && pos.getY() < 256) {
++        if (pos.getY() >= 0 && pos.getY() < this.world.ga$getHeight()) {
+             if (this.getBlockState(pos).useNeighborBrightness()) {
+                 int l = 0;
  
 @@ -126,6 +128,7 @@
              } else {
@@ -32,7 +50,7 @@
                  return this.chunkArray[i][j].getLightFor(type, pos);
              }
          } else {
-@@ -136,7 +139,8 @@
+@@ -136,14 +139,16 @@
      /** Checks to see if an air block exists at the provided location. Note that this only checks to see if the blocks material is set to air, meaning it is possible for non-vanilla blocks to still pass this check. */
      @Override
      public boolean isAirBlock(BlockPos pos) {
@@ -42,8 +60,9 @@
      }
  
      @SideOnly(Side.CLIENT)
-@@ -144,6 +148,7 @@
-         if (pos.getY() >= 0 && pos.getY() < 256) {
+     public int getLightFor(EnumSkyBlock type, BlockPos pos) {
+-        if (pos.getY() >= 0 && pos.getY() < 256) {
++        if (pos.getY() >= 0 && pos.getY() < this.world.ga$getHeight()) {
              int i = (pos.getX() >> 4) - this.chunkX;
              int j = (pos.getZ() >> 4) - this.chunkZ;
 +            if (!withinBounds(i, j)) return type.defaultLightValue;
@@ -59,7 +78,7 @@
 +    public boolean isSideSolid(BlockPos pos, EnumFacing side, boolean _default) {
 +        int x = (pos.getX() >> 4) - this.chunkX;
 +        int z = (pos.getZ() >> 4) - this.chunkZ;
-+        if (pos.getY() < 0 || pos.getY() >= 256) return _default;
++        if (pos.getY() < 0 || pos.getY() >= this.world.ga$getHeight()) return _default;
 +        if (!withinBounds(x, z)) return _default;
 +
 +        IBlockState state = getBlockState(pos);

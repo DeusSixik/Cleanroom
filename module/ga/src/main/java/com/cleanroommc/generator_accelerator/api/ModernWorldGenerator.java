@@ -3,7 +3,7 @@ package com.cleanroommc.generator_accelerator.api;
 public interface ModernWorldGenerator {
 
     default int ga$getHeight() {
-        return 300;
+        return 512;
     }
 
     default int ga$getSectionsCount() {

@@ -1,0 +1,11 @@
+--- original/net/minecraft/client/renderer/ViewFrustum.java
++++ modified/net/minecraft/client/renderer/ViewFrustum.java
+@@ -50,7 +50,7 @@
+     protected void setCountChunksXYZ(int renderDistanceChunks) {
+         int i = renderDistanceChunks * 2 + 1;
+         this.countChunksX = i;
+-        this.countChunksY = 16;
++        this.countChunksY = this.world.ga$getSectionsCount();
+         this.countChunksZ = i;
+     }
+ 

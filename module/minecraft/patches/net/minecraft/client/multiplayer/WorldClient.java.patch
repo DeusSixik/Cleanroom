@@ -20,3 +20,14 @@
      }
  
      /** Runs a single tick for the world */
+@@ -166,7 +168,9 @@
+             this.clientChunkProvider.loadChunk(chunkX, chunkZ);
+         } else {
+             this.clientChunkProvider.unloadChunk(chunkX, chunkZ);
+-            this.markBlockRangeForRenderUpdate(chunkX * 16, 0, chunkZ * 16, chunkX * 16 + 15, 256, chunkZ * 16 + 15);
++            this.markBlockRangeForRenderUpdate(
++                chunkX * 16, 0, chunkZ * 16, chunkX * 16 + 15, this.ga$getHeight() - 1, chunkZ * 16 + 15
++            );
+         }
+     }
+ 

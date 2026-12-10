@@ -12,7 +12,17 @@
              int i = Math.max(0, server.getSpawnRadius(worldIn));
              int j = MathHelper.floor(worldIn.getWorldBorder().getClosestDistance(blockpos.getX(), blockpos.getZ()));
              if (j < i) {
-@@ -319,7 +320,8 @@
+@@ -196,7 +197,8 @@
+         this.stepHeight = 1.0F;
+         this.moveToBlockPosAndAngles(blockpos, 0.0F, 0.0F);
+ 
+-        while (!worldIn.getCollisionBoxes(this, this.getEntityBoundingBox()).isEmpty() && this.posY < 255.0) {
++        while (!worldIn.getCollisionBoxes(this, this.getEntityBoundingBox()).isEmpty()
++                && this.posY < worldIn.ga$getHeight() - 1.0) {
+             this.setPosition(this.posX, this.posY + 1.0, this.posZ);
+         }
+     }
+@@ -319,7 +321,8 @@
          }
  
          this.openContainer.detectAndSendChanges();
@@ -22,7 +32,7 @@
              this.closeScreen();
              this.openContainer = this.inventoryContainer;
          }
-@@ -439,6 +441,7 @@
+@@ -439,6 +442,7 @@
      /** Called when the mob's health reaches 0. */
      @Override
      public void onDeath(DamageSource cause) {
@@ -30,7 +40,7 @@
          boolean flag = this.world.getGameRules().getBoolean("showDeathMessages");
          this.connection.sendPacket(new SPacketCombatEvent(this.getCombatTracker(), SPacketCombatEvent.Event.ENTITY_DIED, flag));
          if (flag) {
-@@ -454,8 +457,18 @@
+@@ -454,8 +458,18 @@
  
          this.spawnShoulderEntities();
          if (!this.world.getGameRules().getBoolean("keepInventory") && !this.isSpectator()) {
@@ -49,7 +59,7 @@
          }
  
          for (ScoreObjective scoreobjective : this.world.getScoreboard().getObjectivesFromCriteria(IScoreCriteria.DEATH_COUNT)) {
-@@ -568,7 +581,8 @@
+@@ -568,7 +582,8 @@
  
      @Nullable
      @Override
@@ -59,7 +69,7 @@
          this.invulnerableDimensionChange = true;
          if (this.dimension == 0 && dimensionIn == -1) {
              this.enteredNetherPosition = new Vec3d(this.posX, this.posY, this.posZ);
-@@ -576,7 +590,7 @@
+@@ -576,7 +591,7 @@
              this.enteredNetherPosition = null;
          }
  
@@ -68,7 +78,7 @@
              this.world.removeEntity(this);
              if (!this.queuedEndExit) {
                  this.queuedEndExit = true;
-@@ -590,7 +604,7 @@
+@@ -590,7 +605,7 @@
                  dimensionIn = 1;
              }
  
@@ -77,7 +87,7 @@
              this.connection.sendPacket(new SPacketEffect(1032, BlockPos.ORIGIN, 0, false));
              this.lastExperience = -1;
              this.lastHealth = -1.0F;
-@@ -702,7 +716,8 @@
+@@ -702,7 +717,8 @@
          int k = MathHelper.floor(this.posZ);
          BlockPos blockpos = new BlockPos(i, j, k);
          IBlockState iblockstate = this.world.getBlockState(blockpos);
@@ -87,7 +97,7 @@
              BlockPos blockpos1 = blockpos.down();
              IBlockState iblockstate1 = this.world.getBlockState(blockpos1);
              Block block = iblockstate1.getBlock();
-@@ -736,6 +751,7 @@
+@@ -736,6 +752,7 @@
              this.openContainer = guiOwner.createContainer(this.inventory, this);
              this.openContainer.windowId = this.currentWindowId;
              this.openContainer.addListener(this);
@@ -95,7 +105,7 @@
          }
      }
  
-@@ -781,6 +797,7 @@
+@@ -781,6 +798,7 @@
  
              this.openContainer.windowId = this.currentWindowId;
              this.openContainer.addListener(this);
@@ -103,7 +113,7 @@
          }
      }
  
-@@ -790,6 +807,7 @@
+@@ -790,6 +808,7 @@
          this.openContainer = new ContainerMerchant(this.inventory, villager, this.world);
          this.openContainer.windowId = this.currentWindowId;
          this.openContainer.addListener(this);
@@ -111,7 +121,7 @@
          IInventory iinventory = ((ContainerMerchant)this.openContainer).getMerchantInventory();
          ITextComponent itextcomponent = villager.getDisplayName();
          this.connection.sendPacket(new SPacketOpenWindow(this.currentWindowId, "minecraft:villager", itextcomponent, iinventory.getSizeInventory()));
-@@ -891,6 +909,7 @@
+@@ -891,6 +910,7 @@
      /** Closes the container the player currently has open. */
      public void closeContainer() {
          this.openContainer.onContainerClosed(this);
@@ -119,7 +129,7 @@
          this.openContainer = this.inventoryContainer;
      }
  
-@@ -1016,6 +1035,21 @@
+@@ -1016,6 +1036,21 @@
          this.enteredNetherPosition = that.enteredNetherPosition;
          this.setLeftShoulderEntity(that.getLeftShoulderEntity());
          this.setRightShoulderEntity(that.getRightShoulderEntity());
@@ -141,7 +151,7 @@
      }
  
      @Override
-@@ -1108,6 +1142,7 @@
+@@ -1108,6 +1143,7 @@
      /** Send a chat message to the CommandSender */
      @Override
      public void sendMessage(ITextComponent component) {
