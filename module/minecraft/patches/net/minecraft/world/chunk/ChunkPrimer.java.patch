@@ -52,7 +52,7 @@
  
 -        for (int j = 255; j >= 0; j--) {
 -            IBlockState iblockstate = Block.BLOCK_STATE_IDS.getByValue(this.data[i + j]);
-+        for (int j = ga$height; j >= 0; j--) {
++        for (int j = ga$height - 1; j >= 0; j--) {
 +            IBlockState iblockstate = Block.BLOCK_STATE_IDS.getByValue(this.data[columnStart + j]);
              if (iblockstate != null && iblockstate != DEFAULT_STATE) {
                  return j;

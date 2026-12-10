@@ -1,8 +1,21 @@
 --- original/net/minecraft/world/gen/ChunkGeneratorOverworld.java
 +++ modified/net/minecraft/world/gen/ChunkGeneratorOverworld.java
-@@ -59,6 +59,16 @@
+@@ -40,6 +40,7 @@
+     private final boolean mapFeaturesEnabled;
+     private final WorldType terrainType;
+     private final double[] heightMap;
++    private final int noiseSamplesY;
+     private final float[] biomeWeights;
+     private ChunkGeneratorSettings settings;
+     private IBlockState oceanBlock = Blocks.WATER.getDefaultState();
+@@ -58,7 +59,21 @@
+     double[] maxLimitRegion;
      double[] depthRegion;
  
++    int noiseCellX;
++    int noiseCellZ;
++    int noiseCellY;
++
      public ChunkGeneratorOverworld(World worldIn, long seed, boolean mapFeaturesEnabledIn, String generatorOptions) {
 +        {
 +            caveGenerator = net.minecraftforge.event.terraingen.TerrainGen.getModdedMapGen(caveGenerator, net.minecraftforge.event.terraingen.InitMapGenEvent.EventType.CAVE);
@@ -17,7 +30,24 @@
          this.world = worldIn;
          this.mapFeaturesEnabled = mapFeaturesEnabledIn;
          this.terrainType = worldIn.getWorldInfo().getTerrainType();
-@@ -85,6 +95,17 @@
+@@ -70,9 +85,15 @@
+         this.scaleNoise = new NoiseGeneratorOctaves(this.rand, 10);
+         this.depthNoise = new NoiseGeneratorOctaves(this.rand, 16);
+         this.forestNoise = new NoiseGeneratorOctaves(this.rand, 8);
+-        this.heightMap = new double[825];
+         this.biomeWeights = new float[25];
+ 
++        this.noiseCellX = world.ga$cellNoiseX();
++        this.noiseCellZ = world.ga$cellNoiseZ();
++        this.noiseCellY = world.ga$cellNoiseY();
++
++        this.noiseSamplesY = world.ga$getHeight() / noiseCellY + 1;
++        this.heightMap = new double[calculateHeightMapSize(this.noiseSamplesY)];
++
+         for (int i = -2; i <= 2; i++) {
+             for (int j = -2; j <= 2; j++) {
+                 float f = 10.0F / MathHelper.sqrt(i * i + j * j + 0.2F);
+@@ -85,6 +106,17 @@
              this.oceanBlock = this.settings.useLavaOceans ? Blocks.LAVA.getDefaultState() : Blocks.WATER.getDefaultState();
              worldIn.setSeaLevel(this.settings.seaLevel);
          }
@@ -35,7 +65,56 @@
      }
  
      public void setBlocksInChunk(int x, int z, ChunkPrimer primer) {
-@@ -148,6 +169,7 @@
+@@ -96,12 +128,12 @@
+             int k = (i + 1) * 5;
+ 
+             for (int l = 0; l < 4; l++) {
+-                int i1 = (j + l) * 33;
+-                int j1 = (j + l + 1) * 33;
+-                int k1 = (k + l) * 33;
+-                int l1 = (k + l + 1) * 33;
++                int i1 = (j + l) * this.noiseSamplesY;
++                int j1 = (j + l + 1) * this.noiseSamplesY;
++                int k1 = (k + l) * this.noiseSamplesY;
++                int l1 = (k + l + 1) * this.noiseSamplesY;
+ 
+-                for (int i2 = 0; i2 < 32; i2++) {
++                for (int i2 = 0; i2 < this.noiseSamplesY - 1; i2++) {
+                     double d0 = 0.125;
+                     double d1 = this.heightMap[i1 + i2];
+                     double d2 = this.heightMap[j1 + i2];
+@@ -112,24 +144,24 @@
+                     double d7 = (this.heightMap[k1 + i2 + 1] - d3) * 0.125;
+                     double d8 = (this.heightMap[l1 + i2 + 1] - d4) * 0.125;
+ 
+-                    for (int j2 = 0; j2 < 8; j2++) {
++                    for (int j2 = 0; j2 < noiseCellY; j2++) {
+                         double d9 = 0.25;
+                         double d10 = d1;
+                         double d11 = d2;
+                         double d12 = (d3 - d1) * 0.25;
+                         double d13 = (d4 - d2) * 0.25;
+ 
+-                        for (int k2 = 0; k2 < 4; k2++) {
++                        for (int k2 = 0; k2 < noiseCellX; k2++) {
+                             double d14 = 0.25;
+                             double d15 = d10;
+                             double d16 = (d11 - d10) * 0.25;
+                             d15 -= d16;
+ 
+-                            for (int l2 = 0; l2 < 4; l2++) {
++                            for (int l2 = 0; l2 < noiseCellZ; l2++) {
+                                 if ((d15 += d16) > 0.0) {
+-                                    primer.setBlockState(i * 4 + k2, i2 * 8 + j2, l * 4 + l2, STONE);
+-                                } else if (i2 * 8 + j2 < this.settings.seaLevel) {
+-                                    primer.setBlockState(i * 4 + k2, i2 * 8 + j2, l * 4 + l2, this.oceanBlock);
++                                    primer.setBlockState(i * noiseCellX + k2, i2 * noiseCellY + j2, l * noiseCellZ + l2, STONE);
++                                } else if (i2 * noiseCellY + j2 < this.settings.seaLevel) {
++                                    primer.setBlockState(i * noiseCellX + k2, i2 * noiseCellY + j2, l * noiseCellZ + l2, this.oceanBlock);
+                                 }
+                             }
+ 
+@@ -148,6 +180,7 @@
      }
  
      public void replaceBiomeBlocks(int x, int z, ChunkPrimer primer, Biome[] biomesIn) {
@@ -43,7 +122,7 @@
          double d0 = 0.03125;
          this.depthBuffer = this.surfaceNoise.getRegion(this.depthBuffer, x * 16, z * 16, 16, 16, 0.0625, 0.0625, 1.0);
  
-@@ -166,6 +188,7 @@
+@@ -166,6 +199,7 @@
      public Chunk generateChunk(int x, int z) {
          this.rand.setSeed(x * 341873128712L + z * 132897987541L);
          ChunkPrimer chunkprimer = new ChunkPrimer();
@@ -51,25 +130,70 @@
          this.setBlocksInChunk(x, z, chunkprimer);
          this.biomesForGeneration = this.world.getBiomeProvider().getBiomes(this.biomesForGeneration, x * 16, z * 16, 16, 16);
          this.replaceBiomeBlocks(x, z, chunkprimer, this.biomesForGeneration);
-@@ -246,6 +269,8 @@
+@@ -214,6 +248,16 @@
+         return chunk;
+     }
+ 
++    /**
++     * Calculates the flattened density-grid size for the fixed five-by-five horizontal grid.
++     *
++     * @param sampleCountY number of density samples along the vertical axis.
++     * @return number of density samples in the five-by-five grid.
++     */
++    static int calculateHeightMapSize(int sampleCountY) {
++        return Math.multiplyExact(25, sampleCountY);
++    }
++
+     private void generateHeightmap(int x, int y, int z) {
+         this.depthRegion = this.depthNoise
+             .generateNoiseOctaves(
+@@ -235,17 +279,20 @@
+                 y,
+                 z,
+                 5,
+-                33,
++                this.noiseSamplesY,
+                 5,
+                 f / this.settings.mainNoiseScaleX,
+                 f1 / this.settings.mainNoiseScaleY,
+                 f / this.settings.mainNoiseScaleZ
+             );
+-        this.minLimitRegion = this.minLimitPerlinNoise.generateNoiseOctaves(this.minLimitRegion, x, y, z, 5, 33, 5, f, f1, f);
+-        this.maxLimitRegion = this.maxLimitPerlinNoise.generateNoiseOctaves(this.maxLimitRegion, x, y, z, 5, 33, 5, f, f1, f);
++        this.minLimitRegion = this.minLimitPerlinNoise.generateNoiseOctaves(this.minLimitRegion, x, y, z, 5, this.noiseSamplesY, 5, f, f1, f);
++        this.maxLimitRegion = this.maxLimitPerlinNoise.generateNoiseOctaves(this.maxLimitRegion, x, y, z, 5, this.noiseSamplesY, 5, f, f1, f);
          int i = 0;
          int j = 0;
  
-+        int height = world.getHeight();
++        int height = world.ga$getHeight();
++        int topFadeStart = this.noiseSamplesY - 4;
 +
          for (int k = 0; k < 5; k++) {
              for (int l = 0; l < 5; l++) {
                  float f2 = 0.0F;
-@@ -309,7 +334,7 @@
+@@ -308,8 +355,8 @@
+                 d8 = d8 * this.settings.baseSize / 8.0;
                  double d0 = this.settings.baseSize + d8 * 4.0;
  
-                 for (int l1 = 0; l1 < 33; l1++) {
+-                for (int l1 = 0; l1 < 33; l1++) {
 -                    double d1 = (l1 - d0) * this.settings.stretchY * 128.0 / 256.0 / d9;
++                for (int l1 = 0; l1 < this.noiseSamplesY; l1++) {
 +                    double d1 = (l1 - d0) * this.settings.stretchY * 128.0 / height / d9;
                      if (d1 < 0.0) {
                          d1 *= 4.0;
                      }
-@@ -349,6 +374,9 @@
+@@ -318,8 +365,8 @@
+                     double d3 = this.maxLimitRegion[i] / this.settings.upperLimitScale;
+                     double d4 = (this.mainNoiseRegion[i] / 10.0 + 1.0) / 2.0;
+                     double d5 = MathHelper.clampedLerp(d2, d3, d4) - d1;
+-                    if (l1 > 29) {
+-                        double d6 = (l1 - 29) / 3.0F;
++                    if (l1 > topFadeStart) {
++                        double d6 = (l1 - topFadeStart) / 3.0F;
+                         d5 = d5 * (1.0 - d6) + -10.0 * d6;
+                     }
+ 
+@@ -349,6 +396,9 @@
          this.rand.setSeed(x * k + z * l ^ this.world.getSeed());
          boolean flag = false;
          ChunkPos chunkpos = new ChunkPos(x, z);
@@ -79,7 +203,7 @@
          if (this.mapFeaturesEnabled) {
              if (this.settings.useMineShafts) {
                  this.mineshaftGenerator.generateStructure(this.world, this.rand, chunkpos);
-@@ -376,17 +404,19 @@
+@@ -376,17 +426,19 @@
          }
  
          if (biome != Biomes.DESERT
@@ -105,7 +229,7 @@
              int i2 = this.rand.nextInt(16) + 8;
              int l2 = this.rand.nextInt(this.rand.nextInt(248) + 8);
              int k3 = this.rand.nextInt(16) + 8;
-@@ -395,19 +425,22 @@
+@@ -395,19 +447,22 @@
              }
          }
  
@@ -130,7 +254,7 @@
          for (int k2 = 0; k2 < 16; k2++) {
              for (int j3 = 0; j3 < 16; j3++) {
                  BlockPos blockpos1 = this.world.getPrecipitationHeight(blockpos.add(k2, 0, j3));
-@@ -421,7 +454,10 @@
+@@ -421,7 +476,10 @@
                  }
              }
          }

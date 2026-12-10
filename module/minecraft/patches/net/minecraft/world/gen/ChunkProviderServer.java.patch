@@ -10,7 +10,15 @@
  import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
  import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
  import java.io.IOException;
-@@ -34,6 +36,7 @@
+@@ -18,6 +20,7 @@
+ import net.minecraft.util.math.ChunkPos;
+ import net.minecraft.world.MinecraftException;
+ import net.minecraft.world.World;
++import net.minecraft.world.WorldProvider;
+ import net.minecraft.world.WorldServer;
+ import net.minecraft.world.biome.Biome;
+ import net.minecraft.world.chunk.Chunk;
+@@ -34,6 +37,7 @@
      /** map of chunk Id's to Chunk instances */
      public final Long2ObjectMap<Chunk> loadedChunks = new Long2ObjectOpenHashMap<>(8192);
      public final WorldServer world;
@@ -18,7 +26,7 @@
  
      public ChunkProviderServer(WorldServer worldObjIn, IChunkLoader chunkLoaderIn, IChunkGenerator chunkGeneratorIn) {
          this.world = worldObjIn;
-@@ -82,16 +85,41 @@
+@@ -82,16 +86,41 @@
  
      @Nullable
      public Chunk loadChunk(int x, int z) {
@@ -62,7 +70,7 @@
          return chunk;
      }
  
-@@ -102,6 +130,7 @@
+@@ -102,6 +131,7 @@
              long i = ChunkPos.asLong(x, z);
  
              try {
@@ -70,7 +78,7 @@
                  chunk = this.chunkGenerator.generateChunk(x, z);
              } catch (Throwable throwable) {
                  CrashReport crashreport = CrashReport.makeCrashReport(throwable, "Exception generating new chunk");
-@@ -110,6 +139,8 @@
+@@ -110,6 +140,8 @@
                  crashreportcategory.addCrashSection("Position hash", i);
                  crashreportcategory.addCrashSection("Generator", this.chunkGenerator);
                  throw new ReportedException(crashreport);
@@ -79,7 +87,7 @@
              }
  
              this.loadedChunks.put(i, chunk);
-@@ -122,6 +153,7 @@
+@@ -122,6 +154,7 @@
  
      @Nullable
      private Chunk loadChunkFromFile(int x, int z) {
@@ -87,7 +95,7 @@
          try {
              Chunk chunk = this.chunkLoader.loadChunk(this.world, x, z);
              if (chunk != null) {
-@@ -133,6 +165,8 @@
+@@ -133,6 +166,8 @@
          } catch (Exception exception) {
              LOGGER.error("Couldn't load chunk", exception);
              return null;
@@ -96,7 +104,7 @@
          }
      }
  
-@@ -145,6 +179,7 @@
+@@ -145,6 +180,7 @@
      }
  
      private void saveChunkData(Chunk chunkIn) {
@@ -104,7 +112,7 @@
          try {
              chunkIn.setLastSaveTime(this.world.getTotalWorldTime());
              this.chunkLoader.saveChunk(this.world, chunkIn);
-@@ -152,6 +187,8 @@
+@@ -152,6 +188,8 @@
              LOGGER.error("Couldn't save chunk", ioexception);
          } catch (MinecraftException minecraftexception) {
              LOGGER.error("Couldn't save chunk; already in use by another instance of Minecraft?", minecraftexception);
@@ -113,7 +121,7 @@
          }
      }
  
-@@ -187,6 +224,10 @@
+@@ -187,6 +225,10 @@
      public boolean tick() {
          if (!this.world.disableLevelSaving) {
              if (!this.droppedChunks.isEmpty()) {
@@ -124,7 +132,7 @@
                  Iterator<Long> iterator = this.droppedChunks.iterator();
  
                  for (int i = 0; i < 100 && iterator.hasNext(); iterator.remove()) {
-@@ -194,6 +235,7 @@
+@@ -194,6 +236,7 @@
                      Chunk chunk = this.loadedChunks.get(olong);
                      if (chunk != null && chunk.unloadQueued) {
                          chunk.onUnload();
@@ -132,7 +140,7 @@
                          this.saveChunkData(chunk);
                          this.saveChunkExtraData(chunk);
                          this.loadedChunks.remove(olong);
-@@ -202,6 +244,8 @@
+@@ -202,6 +245,8 @@
                  }
              }
  
