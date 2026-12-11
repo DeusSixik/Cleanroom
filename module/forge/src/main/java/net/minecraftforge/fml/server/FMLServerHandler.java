@@ -28,6 +28,7 @@ import java.util.zip.ZipFile;
 
 import com.cleanroommc.common.PatchModPresentChecker;
 import com.cleanroommc.discovery.CleanroomModDiscoverer;
+import com.cleanroommc.generator_accelerator.debug.GABoot;
 import com.cleanroommc.kirino.KirinoServerCore;
 import net.minecraft.network.INetHandler;
 import net.minecraft.network.NetHandlerPlayServer;

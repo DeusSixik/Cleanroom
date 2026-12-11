@@ -26,7 +26,7 @@
  
      public ChunkProviderServer(WorldServer worldObjIn, IChunkLoader chunkLoaderIn, IChunkGenerator chunkGeneratorIn) {
          this.world = worldObjIn;
-@@ -82,16 +86,41 @@
+@@ -82,16 +86,42 @@
  
      @Nullable
      public Chunk loadChunk(int x, int z) {
@@ -47,6 +47,7 @@
 +                if (chunk == null) chunk = this.loadChunkFromFile(x, z);
 +
 +                if (chunk != null) {
++                chunk.ga$setTerrainReady(true);
                  this.loadedChunks.put(ChunkPos.asLong(x, z), chunk);
                  chunk.onLoad();
                  chunk.populate(this, this.chunkGenerator);
@@ -70,24 +71,26 @@
          return chunk;
      }
  
-@@ -102,6 +131,7 @@
+@@ -102,6 +132,11 @@
              long i = ChunkPos.asLong(x, z);
  
              try {
 +                Tracy.zoneBegin(TracyServerMarkers.CHUNK_GENERATE);
++                if (this.world.chunkGenerator != null) {
++                    chunk = new Chunk(this.world, x, z);
++                } else {
                  chunk = this.chunkGenerator.generateChunk(x, z);
++                }
              } catch (Throwable throwable) {
                  CrashReport crashreport = CrashReport.makeCrashReport(throwable, "Exception generating new chunk");
-@@ -110,6 +140,8 @@
+@@ -110,4 +145,6 @@
                  crashreportcategory.addCrashSection("Position hash", i);
                  crashreportcategory.addCrashSection("Generator", this.chunkGenerator);
                  throw new ReportedException(crashreport);
 +            } finally {
 +                Tracy.zoneEnd();
              }
- 
-             this.loadedChunks.put(i, chunk);
-@@ -122,6 +154,7 @@
+@@ -122,6 +159,7 @@
  
      @Nullable
      private Chunk loadChunkFromFile(int x, int z) {
@@ -95,7 +98,7 @@
          try {
              Chunk chunk = this.chunkLoader.loadChunk(this.world, x, z);
              if (chunk != null) {
-@@ -133,6 +166,8 @@
+@@ -133,6 +171,8 @@
          } catch (Exception exception) {
              LOGGER.error("Couldn't load chunk", exception);
              return null;
@@ -104,7 +107,7 @@
          }
      }
  
-@@ -145,6 +180,7 @@
+@@ -145,6 +185,7 @@
      }
  
      private void saveChunkData(Chunk chunkIn) {
@@ -112,7 +115,7 @@
          try {
              chunkIn.setLastSaveTime(this.world.getTotalWorldTime());
              this.chunkLoader.saveChunk(this.world, chunkIn);
-@@ -152,6 +188,8 @@
+@@ -152,6 +193,8 @@
              LOGGER.error("Couldn't save chunk", ioexception);
          } catch (MinecraftException minecraftexception) {
              LOGGER.error("Couldn't save chunk; already in use by another instance of Minecraft?", minecraftexception);
@@ -121,7 +124,7 @@
          }
      }
  
-@@ -187,6 +225,10 @@
+@@ -187,6 +230,10 @@
      public boolean tick() {
          if (!this.world.disableLevelSaving) {
              if (!this.droppedChunks.isEmpty()) {
@@ -132,7 +135,7 @@
                  Iterator<Long> iterator = this.droppedChunks.iterator();
  
                  for (int i = 0; i < 100 && iterator.hasNext(); iterator.remove()) {
-@@ -194,6 +236,7 @@
+@@ -194,6 +241,7 @@
                      Chunk chunk = this.loadedChunks.get(olong);
                      if (chunk != null && chunk.unloadQueued) {
                          chunk.onUnload();
@@ -140,7 +143,7 @@
                          this.saveChunkData(chunk);
                          this.saveChunkExtraData(chunk);
                          this.loadedChunks.remove(olong);
-@@ -202,6 +245,8 @@
+@@ -202,6 +250,8 @@
                  }
              }
  

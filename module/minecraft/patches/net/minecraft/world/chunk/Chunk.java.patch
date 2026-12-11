@@ -15,6 +15,13 @@
  import net.minecraft.block.Block;
  import net.minecraft.block.ITileEntityProvider;
  import net.minecraft.block.material.Material;
+@@ -29,5 +31,6 @@
+ import net.minecraft.util.math.ChunkPos;
+ import net.minecraft.util.math.MathHelper;
+ import net.minecraft.world.EnumSkyBlock;
+ import net.minecraft.world.World;
++import net.minecraft.world.WorldServer;
+ import net.minecraft.world.WorldType;
 @@ -41,17 +43,17 @@
  import org.apache.logging.log4j.LogManager;
  import org.apache.logging.log4j.Logger;
@@ -372,12 +379,17 @@
          i = MathHelper.clamp(i, 0, this.entityLists.length - 1);
          j = MathHelper.clamp(j, 0, this.entityLists.length - 1);
  
-@@ -782,6 +813,15 @@
+@@ -782,6 +813,19 @@
      }
  
      public void populate(IChunkProvider chunkProvider, IChunkGenerator chunkGenrator) {
 +        Tracy.zoneBegin(TracyServerMarkers.CHUNK_POPULATE);
 +        try {
++            if (this.world instanceof WorldServer server
++                    && server.getChunkProvider().chunkGenerator != null) {
++                server.chunkGenerator.generate(this);
++                return;
++            }
 +            this.populateInternal(chunkProvider, chunkGenrator);
 +        } finally {
 +            Tracy.zoneEnd();
@@ -388,7 +400,7 @@
          Chunk chunk = chunkProvider.getLoadedChunk(this.x, this.z - 1);
          Chunk chunk1 = chunkProvider.getLoadedChunk(this.x + 1, this.z);
          Chunk chunk2 = chunkProvider.getLoadedChunk(this.x, this.z + 1);
-@@ -807,6 +847,9 @@
+@@ -807,6 +851,9 @@
      }
  
      protected void populate(IChunkGenerator generator) {
@@ -398,18 +410,23 @@
          if (this.isTerrainPopulated()) {
              if (generator.generateStructures(this, this.x, this.z)) {
                  this.markDirty();
-@@ -814,8 +857,10 @@
+@@ -814,8 +861,15 @@
          } else {
++            if (getWorld() instanceof WorldServer server
++                    && server.getChunkProvider().chunkGenerator != null) {
++                server.chunkGenerator.generate(this);
++            } else {
              this.checkLight();
              generator.populate(this.x, this.z);
-+            net.minecraftforge.fml.common.registry.GameRegistry.generateWorld(this.x, this.z, this.world, generator, this.world.getChunkProvider());
++                net.minecraftforge.fml.common.registry.GameRegistry.generateWorld(this.x, this.z, this.world, generator, this.world.getChunkProvider());
++            }
              this.markDirty();
          }
 +        populating = prev;
      }
  
      public BlockPos getPrecipitationHeight(BlockPos pos) {
-@@ -856,7 +901,8 @@
+@@ -856,7 +910,8 @@
  
          while (!this.tileEntityPosQueue.isEmpty()) {
              BlockPos blockpos = this.tileEntityPosQueue.poll();
@@ -419,7 +436,7 @@
                  TileEntity tileentity = this.createNewTileEntity(blockpos);
                  this.world.setTileEntity(blockpos, tileentity);
                  this.world.markBlockRangeForRenderUpdate(blockpos, blockpos);
-@@ -883,8 +929,9 @@
+@@ -883,8 +938,9 @@
              startY = 0;
          }
  
@@ -431,7 +448,7 @@
          }
  
          for (int i = startY; i <= endY; i += 16) {
-@@ -912,6 +959,12 @@
+@@ -912,6 +968,12 @@
       */
      @SideOnly(Side.CLIENT)
      public void read(PacketBuffer buf, int availableSections, boolean groundUpContinuous) {
@@ -444,7 +461,7 @@
          boolean flag = this.world.provider.hasSkyLight();
  
          for (int i = 0; i < this.storageArrays.length; i++) {
-@@ -948,9 +1001,15 @@
+@@ -948,9 +1010,15 @@
          this.isTerrainPopulated = true;
          this.generateHeightMap();
  
@@ -460,7 +477,7 @@
      }
  
      public Biome getBiome(BlockPos pos, BiomeProvider provider) {
-@@ -958,7 +1017,12 @@
+@@ -958,7 +1026,12 @@
          int j = pos.getZ() & 15;
          int k = this.blockBiomeArray[j << 4 | i] & 255;
          if (k == 255) {
@@ -474,7 +491,7 @@
              k = Biome.getIdForBiome(biome);
              this.blockBiomeArray[j << 4 | i] = (byte)(k & 0xFF);
          }
-@@ -991,6 +1055,8 @@
+@@ -991,6 +1064,8 @@
          if (this.queuedLightChecks < 4096) {
              BlockPos blockpos = new BlockPos(this.x << 4, 0, this.z << 4);
  
@@ -483,7 +500,7 @@
              for (int i = 0; i < 8; i++) {
                  if (this.queuedLightChecks >= 4096) {
                      return;
-@@ -998,17 +1064,18 @@
+@@ -998,17 +1073,18 @@
  
                  int j = this.queuedLightChecks % 16;
                  int k = this.queuedLightChecks / 16 % 16;
@@ -505,7 +522,7 @@
                                  this.world.checkLight(blockpos2);
                              }
                          }
-@@ -1104,7 +1171,8 @@
+@@ -1104,7 +1180,8 @@
  
          for (int l = blockpos$mutableblockpos.getY(); l > 0; l--) {
              blockpos$mutableblockpos.setPos(blockpos$mutableblockpos.getX(), l, blockpos$mutableblockpos.getZ());
@@ -515,7 +532,7 @@
                  this.world.checkLight(blockpos$mutableblockpos);
              }
          }
-@@ -1134,6 +1202,7 @@
+@@ -1134,6 +1211,7 @@
              LOGGER.warn("Could not set level chunk heightmap, array length is {} instead of {}", newHeightMap.length, this.heightMap.length);
          } else {
              System.arraycopy(newHeightMap, 0, this.heightMap, 0, this.heightMap.length);
@@ -523,7 +540,7 @@
          }
      }
  
-@@ -1190,4 +1259,48 @@
+@@ -1190,4 +1268,58 @@
          QUEUED,
          CHECK;
      }
@@ -570,5 +587,15 @@
 +    @Nullable
 +    public <T> T getCapability(net.minecraftforge.common.capabilities.Capability<T> capability, @Nullable EnumFacing facing) {
 +        return capabilities == null ? null : capabilities.getCapability(capability, facing);
++    }
++
++    private volatile boolean ga$terrainReady;
++
++    public boolean ga$isTerrainReady() {
++        return this.ga$terrainReady;
++    }
++
++    public void ga$setTerrainReady(boolean ready) {
++        this.ga$terrainReady = ready;
 +    }
  }

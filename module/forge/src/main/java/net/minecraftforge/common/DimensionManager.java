@@ -401,6 +401,9 @@ public class DimensionManager
             finally
             {
                 MinecraftForge.EVENT_BUS.post(new WorldEvent.Unload(w));
+                if (w.chunkGenerator != null) {
+                    w.chunkGenerator.stop();
+                }
                 w.flush();
                 setWorld(id, null, w.getMinecraftServer());
             }
